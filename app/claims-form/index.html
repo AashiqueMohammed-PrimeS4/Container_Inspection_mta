@@ -285,9 +285,8 @@
         align-items: center;
         margin-bottom: 14px;
       }
-      .draft-bar #draftTitle {
-        width: auto;
-        flex: 1 1 220px;
+      .draft-bar #btnMyDrafts {
+        margin-left: auto;
       }
       .draft-bar .hint {
         margin: 0;
@@ -516,7 +515,6 @@
         </aside>
         <div>
           <div id="draftBar" class="draft-bar">
-            <ui5-input id="draftTitle" maxlength="60" placeholder="Draft title"></ui5-input>
             <span id="saveState" class="hint" aria-live="polite"></span>
             <span id="draftExpiry" class="hint"></span>
             <ui5-button id="btnMyDrafts" design="Transparent">Back to my drafts</ui5-button>
@@ -1013,9 +1011,7 @@
               <ui5-button id="btnDraft">Save draft</ui5-button>
               <ui5-button id="btnBack">Change email</ui5-button>
               <ui5-button id="btnDeleteDraft" design="Transparent">Delete draft</ui5-button>
-              <span class="hint" style="margin: 0"
-                >You'll receive your case ID by email right away.</span
-              >
+              <span id="saveStateBottom" class="hint" style="margin: 0" aria-live="polite"></span>
             </div>
           </section>
         </div>

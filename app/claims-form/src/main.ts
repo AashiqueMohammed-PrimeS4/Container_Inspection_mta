@@ -1,7 +1,7 @@
 // Entry point: gate, drafts list, form with autosave, receipt. The steps never import each other.
 import "./ui5";
 import { call, onSessionExpired, type ApiError } from "./api/client";
-import { $, busy, show, type Field } from "./lib/dom";
+import { $, busy, show } from "./lib/dom";
 import { clearOnEdit, clearStates, focusFirstError, note, showCallError, showFieldErrors } from "./lib/errors";
 import type { ClaimInput, ClaimReceipt, UploadItem, VerifyResult } from "./models/claim";
 import { COPY_FIELDS, STALE_DAYS, type DraftData, type DraftDetail, type DraftSaved, type DraftSummary } from "./models/draft";
@@ -51,12 +51,8 @@ initPreview({
 initReceipt();
 clearOnEdit($("step-claim"));
 
-// The title goes to capm only when the customer typed one. Else capm keeps the automatic title current.
-let titleTyped = false;
-$("draftTitle").addEventListener("input", () => {
-  titleTyped = true;
-});
-initDraft({ read: readDraftData, title: () => (titleTyped ? ($("draftTitle").value ?? "") : ""), onState: showSaveState });
+// No title field: capm makes the title from the delivery or sales order and the container.
+initDraft({ read: readDraftData, title: () => "", onState: showSaveState });
 
 // Any call answered SESSION_EXPIRED: the new-code panel while the form is open, else back to the gate.
 onSessionExpired(() => {
@@ -137,14 +133,14 @@ async function startForm(d: DraftDetail | null, prefill?: DraftData): Promise<vo
   show("step-drafts", false);
   show("step-claim", true);
   for (const id of ["draftBar", "btnDraft", "btnDeleteDraft"]) show(id, draftsOn());
+  $("draftExpiry").textContent = "";
+  lastSavedAt = "";
+  setStatus(draftsOn() && !d ? "Not saved yet" : "");
   $("emailEcho").value = session()!.email;
   loading = true;
   try {
     const data = (takePending(d?.draftId ?? null) as DraftData | null) ?? (d ? (JSON.parse(d.data) as DraftData) : (prefill ?? {}));
     await writeClaim(data, lists);
-    $("draftTitle").value = d?.ownTitle ?? "";
-    ($("draftTitle") as Field & { placeholder: string }).placeholder = d?.title || "Draft title";
-    titleTyped = !!d?.ownTitle;
     if (d) await loadStored(d.draftId, d.files);
   } catch (e) {
     showCallError(e, "msg2");
@@ -214,7 +210,12 @@ async function leave(then: () => void): Promise<void> {
   then();
 }
 
-$("btnDraft").addEventListener("click", () => void flush());
+// Save draft: saves now. With nothing to save, it says so instead of doing nothing.
+$("btnDraft").addEventListener("click", async () => {
+  if (!current().draftId && !hasUnsaved()) return setStatus("Nothing to save yet. Fill in a field first.");
+  const wasSaved = !hasUnsaved();
+  if ((await flush()) && wasSaved) setStatus(lastSavedAt ? `All changes saved ${clock(lastSavedAt)}` : "All changes saved");
+});
 $("btnMyDrafts").addEventListener("click", () => void leave(() => location.reload()));
 $("btnBack").addEventListener("click", () => void leave(signOut));
 $("btnSignOut").addEventListener("click", signOut);
@@ -323,12 +324,21 @@ async function finish(receipt: ClaimReceipt, ctx: UploadContext, uploads: Upload
   await uploadAll(ctx, uploads);
 }
 
+const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+let lastSavedAt = "";
+
+/** The save status, in the draft bar and next to the Save draft button. */
+function setStatus(text: string): void {
+  $("saveState").textContent = text;
+  $("saveStateBottom").textContent = text;
+}
+
 function showSaveState(state: SaveState, info?: DraftSaved | ApiError): void {
-  const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   const saved = info as DraftSaved | undefined;
+  if (state === "saved") lastSavedAt = saved?.savedAt ?? "";
   const text: Record<SaveState, string> = {
     saving: "Saving...",
-    saved: saved?.savedAt ? `Saved ${time(saved.savedAt)}` : "Saved",
+    saved: saved?.savedAt ? `Saved ${clock(saved.savedAt)}` : "Saved",
     retrying: "Not saved, retrying",
     conflict: "Not saved",
     reverify: "Not saved",
@@ -336,7 +346,7 @@ function showSaveState(state: SaveState, info?: DraftSaved | ApiError): void {
     limit: "Not saved",
     invalid: "Not saved",
   };
-  $("saveState").textContent = text[state];
+  setStatus(text[state]);
   if (saved?.expiresOn) $("draftExpiry").textContent = `Kept until ${new Date(saved.expiresOn).toLocaleDateString()}`;
   show("conflict", state === "conflict");
   show("reverify", state === "reverify");
