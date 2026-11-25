@@ -5,22 +5,36 @@ import { $ } from "../lib/dom";
 export type ApiErrorDetail = { message: string; code?: string; target?: string };
 export type ApiError = ApiErrorDetail & { details?: ApiErrorDetail[]; status?: number };
 
-/** POST to an unbound action on /public. */
-export async function call<T = unknown>(action: string, body: unknown): Promise<T> {
+/** Called before the error is thrown when the service answers SESSION_EXPIRED. */
+let sessionExpired: () => void = () => {};
+export const onSessionExpired = (fn: () => void): void => {
+  sessionExpired = fn;
+};
+
+/** Browsers cap keepalive bodies at 64 KB. */
+const KEEPALIVE_MAX = 60 * 1024;
+
+/** POST to an unbound action on /public. keepalive: the request survives a tab that goes to the background or closes. */
+export async function call<T = unknown>(action: string, body: unknown, options: { keepalive?: boolean } = {}): Promise<T> {
+  const text = JSON.stringify(body);
   const res = await fetch(`/public/${action}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
     },
-    body: JSON.stringify(body),
+    body: text,
+    keepalive: options.keepalive === true && text.length < KEEPALIVE_MAX,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok)
-    throw {
+  if (!res.ok) {
+    const error = {
       ...(data.error ?? { message: `Request failed (${res.status})` }),
       status: res.status,
     } as ApiError;
+    if (error.code === "SESSION_EXPIRED") sessionExpired();
+    throw error;
+  }
   return data as T;
 }
 
