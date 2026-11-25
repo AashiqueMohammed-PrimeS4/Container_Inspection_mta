@@ -66,7 +66,6 @@ export const REQUIRED_FIELDS = [
   "companyName",
   "contactName",
   "phone",
-  "lotBatchNumber",
   "carrierNumber",
   "sealNumber",
   "carrier_code",
@@ -121,6 +120,23 @@ export type FileInput = {
   fileName: string;
   mimeType?: string;
   size: number;
+};
+
+/** LookupRow of the lookup action: one delivery from S/4, with the ClaimInput field names. */
+export type LookupRow = {
+  salesOrder?: string;
+  lineItem?: string;
+  delivery?: string;
+  lotBatchNumber?: string;
+  customerPoNumber?: string;
+  carrierNumber?: string;
+  sealNumber?: string;
+  shipment?: string;
+  carrier?: string; // carrier name from S/4, matched to a carrier_code option
+  billOfLading?: string;
+  deliveryLocation?: string;
+  shipDate?: string; // YYYY-MM-DD
+  dateReceived?: string; // YYYY-MM-DD
 };
 
 export type ClaimInput = {

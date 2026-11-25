@@ -539,20 +539,23 @@
               </div>
               <div class="field">
                 <ui5-label>&nbsp;</ui5-label>
-                <ui5-button
-                  id="btnLookup"
-                  design="Emphasized"
-                  disabled
-                  title="Available after the SAP connection is set up"
+                <ui5-button id="btnLookup" design="Emphasized"
                   >Look up</ui5-button
                 >
               </div>
             </div>
+            <ui5-message-strip
+              id="lookupMsg"
+              hide-close-button
+              hidden
+            ></ui5-message-strip>
+            <div class="field" id="lookupPickField" hidden>
+              <ui5-label for="lookupPick">Delivery</ui5-label>
+              <ui5-select id="lookupPick"></ui5-select>
+            </div>
             <div class="row">
               <div class="field">
-                <ui5-label for="lotBatchNumber" required
-                  >Batch number</ui5-label
-                >
+                <ui5-label for="lotBatchNumber">Batch number</ui5-label>
                 <ui5-input id="lotBatchNumber" maxlength="10"></ui5-input>
               </div>
               <div class="field">

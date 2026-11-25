@@ -6,6 +6,7 @@ import { clearOnEdit, clearStates, focusFirstError, showCallError, showFieldErro
 import type { ClaimReceipt } from "./models/claim";
 import { initGate, resetGate } from "./steps/gate";
 import { checkRequired, initForm, readClaim } from "./steps/form";
+import { initLookup, resetLookup } from "./steps/lookup";
 import { initPhotos, readFiles, readUploads, renderSlot } from "./steps/photos";
 import { initPreview, openPreview } from "./steps/preview";
 import { initReceipt, showReceipt, uploadAll } from "./steps/receipt";
@@ -22,6 +23,8 @@ initPhotos({ onPreview: openPreview });
 initPreview({ onRemoved: renderSlot });
 initReceipt();
 clearOnEdit($("step-claim"));
+// Look up sends the verified email and its token, like submitClaim.
+initLookup(() => (formToken ? { email: ($("email").value ?? "").trim(), formToken } : null));
 
 // Step 1 to 2: code verified, open the form with the email read-only.
 initGate((email, token) => {
@@ -36,6 +39,7 @@ initGate((email, token) => {
 $("btnBack").addEventListener("click", () => {
   clearStates();
   formToken = null;
+  resetLookup();
   resetGate();
   show("step-claim", false);
   show("step-email", true);
