@@ -23,6 +23,8 @@ const INPUTS = [
 ] as const;
 
 let rows: LookupRow[] = [];
+/** Called after the form got values from a Look up, so the draft saves them. */
+let onFilled: () => void = () => {};
 
 /** Information or warning text under the Look up row. textContent: values come from S/4. */
 function tell(text: string, design: "Information" | "Critical" = "Information"): void {
@@ -66,6 +68,7 @@ function fill(row: LookupRow): void {
     if (selectOption(id, value)) filled.add(id);
     else missing.push(what);
   }
+  onFilled();
   if (missing.length) tell(`Filled from delivery ${row.delivery}. Not in our lists: ${missing.join(", ")}. Please pick them below.`, "Critical");
   else tell(`Filled from delivery ${row.delivery}. Please check the details below.`);
 }
@@ -118,7 +121,8 @@ async function lookUp(session: Session): Promise<void> {
 }
 
 /** Wires the Look up button and the delivery select. */
-export function initLookup(session: Session): void {
+export function initLookup(session: Session, filledHook: () => void = () => {}): void {
+  onFilled = filledHook;
   $("btnLookup").addEventListener("click", () => lookUp(session));
   $("lookupPick").addEventListener("change", () => {
     const row = rows[Number($("lookupPick").value)];

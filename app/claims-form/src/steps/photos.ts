@@ -12,6 +12,8 @@ const kb = (bytes: number) => `${Math.round(bytes / 1024)} KB`;
 
 /** Opens the lightbox on files.list(slot)[index]. */
 let preview: (slot: FileSlot, index: number) => void = () => {};
+/** Called after the files of a slot changed (added, removed, replaced). */
+let changedSlot: (slot: FileSlot) => void = () => {};
 
 /** Thumbnails, counter and the add button state of one tile. */
 function renderTile(tile: HTMLElement): void {
@@ -42,6 +44,7 @@ function renderTile(tile: HTMLElement): void {
         e.stopPropagation();
         files.remove(slot, i);
         renderTile(tile);
+        changedSlot(slot);
       });
       box.append(open, remove);
       return box;
@@ -89,6 +92,7 @@ async function addPhotos(tile: HTMLElement, input: HTMLInputElement): Promise<vo
     busy(false);
     renderTile(tile);
   }
+  if (chosen.length) changedSlot(slot);
   if (files.count(slot)) clearFieldError("files"); // "At least one photo is required" is met
   if (messages.length) note("msgFiles", messages.join(" "));
 }
@@ -144,11 +148,13 @@ function pickDocuments(up: HTMLElement, picked: File[]): void {
     ok.map((f) => ({ name: f.name, type: f.type, size: f.size, blob: f, url: URL.createObjectURL(f) })),
   );
   renderDocuments(slot);
+  changedSlot(slot);
   if (messages.length) note("msgFiles", messages.join(" "));
 }
 
-export function initPhotos(options: { onPreview: (slot: FileSlot, index: number) => void }): void {
+export function initPhotos(options: { onPreview: (slot: FileSlot, index: number) => void; onChanged?: (slot: FileSlot) => void }): void {
   preview = options.onPreview;
+  if (options.onChanged) changedSlot = options.onChanged;
   for (const tile of document.querySelectorAll<HTMLElement>(".tile[data-slot]")) {
     const input = tile.querySelector<HTMLInputElement>("input[type=file]")!;
     tile.querySelector(".add")!.addEventListener("click", () => input.click());
@@ -161,6 +167,14 @@ export function initPhotos(options: { onPreview: (slot: FileSlot, index: number)
       const list = (e as CustomEvent<{ files?: FileList | null }>).detail?.files;
       pickDocuments(up, [...(list ?? [])]);
     });
+}
+
+/** A stored draft file back into its tile or document list. Returns the object the slot state holds. */
+export function addStored(slot: FileSlot, file: { name: string; type: string; blob: Blob }): files.PickedFile {
+  const f = { name: file.name, type: file.type, size: file.blob.size, blob: file.blob, url: URL.createObjectURL(file.blob) };
+  files.add(slot, f);
+  renderSlot(slot);
+  return f;
 }
 
 /** Metadata of every picked file for submitClaim: slot, name, type, size after compression. */

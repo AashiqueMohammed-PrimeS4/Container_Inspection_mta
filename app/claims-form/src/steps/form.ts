@@ -1,23 +1,27 @@
 // Step 2: the six-section form.
 import { fillSelect } from "../api/client";
-import { $, radio, show } from "../lib/dom";
+import { $, radio, show, type Field } from "../lib/dom";
 import type { ApiErrorDetail } from "../api/client";
 import { LABELS, REQUIRED_FIELDS, type ClaimInput, type FileInput } from "../models/claim";
+import type { DraftData } from "../models/draft";
 
 /** Reason codes with an extra rule. The codes come from VH_ClaimReasonSet in S/4. */
 const REASON_TEMPERATURE = "06"; // needs the temperature logger file
 const REASON_OTHER = "11"; // needs a free text
 
-export function initForm(): void {
+/** Resolves when the 8 lists are loaded, so a draft can select its values. */
+export function initForm(): Promise<void> {
   // Every list comes from the S/4 value helps, in the order S/4 sends them.
-  fillSelect("carrier_code", "/public/Carriers");
-  fillSelect("deliveryLocation", "/public/Plants");
-  fillSelect("reason", "/public/ClaimReasons");
-  fillSelect("issueFoundWhen", "/public/IssueTimings");
-  fillSelect("unitOfMeasure_code", "/public/UnitsOfMeasure");
-  fillSelect("currency_code", "/public/Currencies", "code"); // narrow field next to the value: USD
-  fillSelect("requestedResolution", "/public/Resolutions");
-  fillSelect("productLocation", "/public/ProductLocations");
+  const lists = Promise.all([
+    fillSelect("carrier_code", "/public/Carriers"),
+    fillSelect("deliveryLocation", "/public/Plants"),
+    fillSelect("reason", "/public/ClaimReasons"),
+    fillSelect("issueFoundWhen", "/public/IssueTimings"),
+    fillSelect("unitOfMeasure_code", "/public/UnitsOfMeasure"),
+    fillSelect("currency_code", "/public/Currencies", "code"), // narrow field next to the value: USD
+    fillSelect("requestedResolution", "/public/Resolutions"),
+    fillSelect("productLocation", "/public/ProductLocations"),
+  ]).then(() => undefined);
 
   // Whole numbers, Decimal(13,0) in S/4. ui5-input has no step property, so set it on the inner input.
   for (const id of ["quantityOrdered", "quantityAffected"]) Object.assign($(id), { _nativeInputAttributes: { min: 0, step: 1 } });
@@ -33,6 +37,7 @@ export function initForm(): void {
   });
   for (const r of document.querySelectorAll('ui5-radio-button[name="carrierNotified"]'))
     r.addEventListener("change", () => show("dateCarrierNotifiedField", radio("carrierNotified") === "true"));
+  return lists;
 }
 
 /** Reads every field into the submitClaim payload. */
@@ -83,6 +88,33 @@ export function readClaim(files: FileInput[], formOpenedAt: string, formToken: s
     website: $("website").value,
     formOpenedAt,
   };
+}
+
+/** The fields a draft keeps: readClaim without email, files, ticks, bot fields and token. */
+export function readDraftData(): DraftData {
+  const { email, files, accuracyDeclared, privacyConsented, formToken, website, formOpenedAt, ...data } = readClaim([], "", "");
+  return data;
+}
+
+const RADIO_FIELDS = ["damageNotedOnReceipt", "carrierNotified"];
+
+/** Puts draft values back into the form. A change event per field shows the conditional fields (reason, carrierNotified). */
+export async function writeClaim(data: DraftData, lists: Promise<void>): Promise<void> {
+  await lists;
+  for (const [field, value] of Object.entries(data)) {
+    if (value === undefined || value === null) continue;
+    if (RADIO_FIELDS.includes(field)) {
+      for (const r of document.querySelectorAll<Field>(`ui5-radio-button[name="${field}"]`)) {
+        r.checked = (r as Field & { value?: string }).value === String(value);
+        if (r.checked) r.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      continue;
+    }
+    const el = document.getElementById(field) as Field | null;
+    if (!el) continue;
+    el.value = String(value);
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 }
 
 /** The required rules of the service, same messages and targets. */
