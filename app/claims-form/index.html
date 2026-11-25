@@ -267,6 +267,48 @@
         align-items: center;
         margin-top: 8px;
       }
+      /* Drafts: list cards, the save bar above the form, and the two pause panels */
+      .draft,
+      .panel {
+        border: 1px solid #d9d9d9;
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin-bottom: 12px;
+      }
+      .draft .hint {
+        margin: 4px 0 0;
+      }
+      .draft-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .draft-bar #draftTitle {
+        width: auto;
+        flex: 1 1 220px;
+      }
+      .draft-bar .hint {
+        margin: 0;
+      }
+      .panel {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        background: #fff8e6;
+      }
+      .panel[hidden] {
+        display: none;
+      }
+      .panel p {
+        flex: 1 1 100%;
+        margin: 0;
+      }
+      .panel ui5-input {
+        width: 160px;
+      }
       .hint {
         font-size: 13px;
         color: var(--muted);
@@ -429,11 +471,31 @@
             >Didn't get it? <ui5-link id="btnResend">Send again</ui5-link></span
           >
         </div>
+        <p class="hint">
+          Your entries are saved as a draft for up to about 97 days if you do
+          not submit.
+        </p>
         <div class="actions">
           <ui5-button id="btnCode" design="Emphasized">Send code</ui5-button>
           <ui5-button id="btnVerify" design="Emphasized" hidden
             >Verify and continue</ui5-button
           >
+        </div>
+      </section>
+
+      <!-- Step 1b: the drafts of this email -->
+      <section id="step-drafts" hidden>
+        <h2 id="draftCount">Your drafts</h2>
+        <ui5-message-strip id="msg0" design="Negative" hidden></ui5-message-strip>
+        <p id="draftsFull" class="hint" hidden>
+          You have 10 open drafts. Submit or delete a draft first.
+        </p>
+        <div id="draftsOpen"></div>
+        <h3 id="expiredHead" hidden>Expired drafts</h3>
+        <div id="draftsExpired"></div>
+        <div class="actions">
+          <ui5-button id="btnNewDraft" design="Emphasized">Start a new claim</ui5-button>
+          <ui5-button id="btnSignOut" design="Transparent">Sign out</ui5-button>
         </div>
       </section>
 
@@ -453,6 +515,23 @@
           </div>
         </aside>
         <div>
+          <div id="draftBar" class="draft-bar">
+            <ui5-input id="draftTitle" maxlength="60" placeholder="Draft title"></ui5-input>
+            <span id="saveState" class="hint" aria-live="polite"></span>
+            <span id="draftExpiry" class="hint"></span>
+            <ui5-button id="btnMyDrafts" design="Transparent">Back to my drafts</ui5-button>
+          </div>
+          <div id="reverify" class="panel" hidden>
+            <p>Your session ended. Your entries are still here. Get a new code to keep saving.</p>
+            <ui5-button id="btnReSend">Send code</ui5-button>
+            <ui5-input id="reCode" maxlength="6" placeholder="6-digit code"></ui5-input>
+            <ui5-button id="btnReVerify" design="Emphasized">Verify</ui5-button>
+          </div>
+          <div id="conflict" class="panel" hidden>
+            <p>This draft was changed in another window or device.</p>
+            <ui5-button id="btnReload">Load the other version</ui5-button>
+            <ui5-button id="btnKeepMine" design="Emphasized">Keep mine</ui5-button>
+          </div>
           <ui5-message-strip
             id="msg2"
             design="Negative"
@@ -783,6 +862,7 @@
               design="Information"
               hidden
             ></ui5-message-strip>
+            <ui5-button id="btnRetryUploads" hidden>Retry uploads</ui5-button>
             <div class="tiles" id="files">
               <div class="tile" data-slot="EV_01">
                 <ui5-icon name="camera"></ui5-icon>
@@ -895,9 +975,8 @@
             </div>
             <p class="hint" id="filesHint">
               Photos: JPG or PNG, up to 5 per category, made smaller in your
-              browser. Documents: PDF, JPG or PNG, up to 10 MB each. Files
-              upload right after you submit. Keep the page open until the
-              upload is complete.
+              browser. Documents: PDF, JPG or PNG, up to 10 MB each. Each file
+              is saved with your draft as soon as you add it.
             </p>
           </section>
 
@@ -931,10 +1010,9 @@
               <ui5-button id="btnSubmit" design="Emphasized"
                 >Submit claim</ui5-button
               >
-              <ui5-button id="btnDraft" disabled title="Coming later"
-                >Save draft</ui5-button
-              >
+              <ui5-button id="btnDraft">Save draft</ui5-button>
               <ui5-button id="btnBack">Change email</ui5-button>
+              <ui5-button id="btnDeleteDraft" design="Transparent">Delete draft</ui5-button>
               <span class="hint" style="margin: 0"
                 >You'll receive your case ID by email right away.</span
               >
