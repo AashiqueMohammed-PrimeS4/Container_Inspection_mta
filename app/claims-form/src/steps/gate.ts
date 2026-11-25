@@ -30,7 +30,7 @@ async function sendCode(): Promise<void> {
 }
 
 /** Wires the gate. */
-export function initGate(onVerified: (email: string, token: string) => void): void {
+export function initGate(onVerified: (email: string, token: string, drafts: boolean) => void): void {
   clearOnEdit($("step-email"));
   $("btnCode").addEventListener("click", sendCode);
   $("btnResend").addEventListener("click", sendCode);
@@ -39,11 +39,11 @@ export function initGate(onVerified: (email: string, token: string) => void): vo
     clearStates();
     busy(true);
     try {
-      const { token } = await call<VerifyResult>("verifyCode", {
+      const { token, drafts } = await call<VerifyResult>("verifyCode", {
         email: email(),
         code: ($("code").value ?? "").trim(),
       });
-      onVerified(email(), token);
+      onVerified(email(), token, drafts === true);
     } catch (e) {
       showCallError(e, "msg1"); // "Invalid or expired code" lands under the code field
     } finally {

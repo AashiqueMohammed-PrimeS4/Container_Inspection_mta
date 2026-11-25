@@ -3,7 +3,7 @@ import "./ui5";
 import { call, onSessionExpired, type ApiError } from "./api/client";
 import { $, busy, show, type Field } from "./lib/dom";
 import { clearOnEdit, clearStates, focusFirstError, note, showCallError, showFieldErrors } from "./lib/errors";
-import type { ClaimReceipt, VerifyResult } from "./models/claim";
+import type { ClaimInput, ClaimReceipt, UploadItem, VerifyResult } from "./models/claim";
 import { COPY_FIELDS, STALE_DAYS, type DraftData, type DraftDetail, type DraftSaved, type DraftSummary } from "./models/draft";
 import {
   changed,
@@ -18,15 +18,15 @@ import {
   resume,
   type SaveState,
 } from "./state/draft";
-import { auth, clearPending, session, setSession, setToken, takePending } from "./state/session";
+import { auth, clearPending, draftsOn, session, setSession, setToken, takePending } from "./state/session";
 import { loadStored, pending, shownFiles, syncAll, syncSlot } from "./steps/draft-files";
 import { initDrafts, renderDrafts } from "./steps/drafts";
 import { initGate } from "./steps/gate";
 import { checkRequired, initForm, readClaim, readDraftData, writeClaim } from "./steps/form";
 import { initLookup } from "./steps/lookup";
-import { initPhotos, readFiles, renderSlot } from "./steps/photos";
+import { initPhotos, readFiles, readUploads, renderSlot } from "./steps/photos";
 import { initPreview, openPreview } from "./steps/preview";
-import { initReceipt, showReceipt, uploadAll } from "./steps/receipt";
+import { initReceipt, showReceipt, uploadAll, type UploadContext } from "./steps/receipt";
 
 // Recorded once when the page loads. The service checks it against the bot filter.
 const formOpenedAt = new Date().toISOString();
@@ -35,11 +35,17 @@ const lists = initForm();
 let loading = false;
 let lastSection = "";
 
-initPhotos({ onPreview: openPreview, onChanged: syncSlot });
+// Drafts off: the files stay in the page until submit, as before drafts.
+initPhotos({
+  onPreview: openPreview,
+  onChanged: (slot) => {
+    if (draftsOn()) syncSlot(slot);
+  },
+});
 initPreview({
   onRemoved: (slot) => {
     renderSlot(slot);
-    syncSlot(slot);
+    if (draftsOn()) syncSlot(slot);
   },
 });
 initReceipt();
@@ -84,9 +90,9 @@ initLookup(() => {
   return s ? { email: s.email, formToken: s.token } : null;
 }, edited);
 
-initGate((email, token) => {
-  setSession({ email, token });
-  void showDrafts();
+initGate((email, token, drafts) => {
+  setSession({ email, token, drafts });
+  void enter();
 });
 initDrafts({
   open: (id) => void openDraftById(id),
@@ -103,7 +109,12 @@ initDrafts({
 const saved = session();
 if (saved) {
   $("email").value = saved.email;
-  void showDrafts();
+  void enter();
+}
+
+/** After the gate: the drafts list when drafts are on, else the empty form. */
+function enter(): Promise<void> {
+  return draftsOn() ? showDrafts() : startForm(null);
 }
 
 async function showDrafts(): Promise<void> {
@@ -125,6 +136,7 @@ async function startForm(d: DraftDetail | null, prefill?: DraftData): Promise<vo
   show("step-email", false);
   show("step-drafts", false);
   show("step-claim", true);
+  for (const id of ["draftBar", "btnDraft", "btnDeleteDraft"]) show(id, draftsOn());
   $("emailEcho").value = session()!.email;
   loading = true;
   try {
@@ -139,7 +151,7 @@ async function startForm(d: DraftDetail | null, prefill?: DraftData): Promise<vo
   } finally {
     loading = false;
   }
-  openDraft(d);
+  if (draftsOn()) openDraft(d); // drafts off: no autosave, flush() has nothing to do
   if (prefill) changed(); // a copy is saved at once as a new draft
   if (d) showSaveState("saved", { ...d, token: null });
   const age = d ? Math.floor((Date.now() - Date.parse(d.createdAt)) / 86_400_000) : 0;
@@ -241,7 +253,7 @@ $("btnReVerify").addEventListener("click", async () => {
     show("reverify", false);
     show("msg2", false);
     resume();
-    syncAll(); // files that waited or failed while the session was gone
+    if (draftsOn()) syncAll(); // files that waited or failed while the session was gone
   } catch (e) {
     showCallError(e, "msg2");
   }
@@ -259,6 +271,7 @@ $("btnSubmit").addEventListener("click", async () => {
     focusFirstError();
     return;
   }
+  if (!draftsOn()) return submitOnce(claim, { caseId: "", email: s.email, formToken: s.token });
   if (pending()) return note("msgFiles", "Wait until all files are saved, or use Retry uploads.");
   let receipt: ClaimReceipt;
   busy(true);
@@ -283,12 +296,32 @@ $("btnSubmit").addEventListener("click", async () => {
     busy(false);
   }
   closeDraft();
+  await finish(receipt, { caseId: receipt.caseId, email: s.email, formToken: s.token }, []); // no files left: the final receipt at once
+});
+
+/** Drafts off: submitClaim, then each file is uploaded to the claim, as before drafts. */
+async function submitOnce(claim: ClaimInput, ctx: UploadContext): Promise<void> {
+  let receipt: ClaimReceipt;
+  busy(true);
+  try {
+    receipt = await call<ClaimReceipt>("submitClaim", { claim });
+  } catch (e) {
+    showCallError(e, "msg2");
+    return;
+  } finally {
+    busy(false);
+  }
+  await finish(receipt, { ...ctx, caseId: receipt.caseId }, readUploads());
+}
+
+/** The receipt page, then the uploads that are left. */
+async function finish(receipt: ClaimReceipt, ctx: UploadContext, uploads: UploadItem[]): Promise<void> {
   showReceipt(receipt);
   show("step-claim", false);
   show("step-done", true);
   window.scrollTo(0, 0);
-  await uploadAll({ caseId: receipt.caseId, email: s.email, formToken: s.token }, []); // no files left: the final receipt at once
-});
+  await uploadAll(ctx, uploads);
+}
 
 function showSaveState(state: SaveState, info?: DraftSaved | ApiError): void {
   const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });

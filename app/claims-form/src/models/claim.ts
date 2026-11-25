@@ -193,6 +193,8 @@ export type ClaimInput = {
 /** Answer of verifyCode. */
 export type VerifyResult = {
   token: string;
+  /** false: the service has drafts off, the form submits once as before drafts. */
+  drafts?: boolean;
 };
 
 export type ClaimReceipt = {

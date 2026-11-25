@@ -2,7 +2,7 @@
 const KEY = "claims.session";
 const PENDING = "claims.pending";
 
-export type Session = { email: string; token: string };
+export type Session = { email: string; token: string; drafts?: boolean };
 
 function load(): Session | null {
   try {
@@ -15,6 +15,9 @@ function load(): Session | null {
 let current = load();
 
 export const session = (): Session | null => current;
+
+/** Drafts on for this session (from verifyCode). A session without the flag counts as off. */
+export const draftsOn = (): boolean => current?.drafts === true;
 
 export function setSession(s: Session | null): void {
   current = s;
