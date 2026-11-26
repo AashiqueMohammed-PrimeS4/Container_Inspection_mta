@@ -19,7 +19,7 @@ import {
   type SaveState,
 } from "./state/draft";
 import { auth, clearPending, draftsOn, session, setSession, setToken, takePending } from "./state/session";
-import { loadStored, pending, shownFiles, syncAll, syncSlot } from "./steps/draft-files";
+import { filesWaiting, loadStored, pending, shownFiles, syncAll, syncSlot } from "./steps/draft-files";
 import { initDrafts, renderDrafts } from "./steps/drafts";
 import { initGate } from "./steps/gate";
 import { checkRequired, initForm, readClaim, readDraftData, writeClaim } from "./steps/form";
@@ -275,17 +275,20 @@ $("btnSubmit").addEventListener("click", async () => {
   if (!draftsOn()) return submitOnce(claim, { caseId: "", email: s.email, formToken: s.token });
   if (pending()) return note("msgFiles", "Wait until all files are saved, or use Retry uploads.");
   let receipt: ClaimReceipt;
+  let moved = 0;
   busy(true);
   try {
     if (!(await flush())) return; // a panel (conflict or new code) is showing
     const { draftId, version } = current();
+    const draftFiles = shownFiles();
+    moved = draftFiles.length;
     receipt = await call<ClaimReceipt>("submitDraft", {
       ...auth(),
       draftId,
       version,
       accuracyDeclared: claim.accuracyDeclared,
       privacyConsented: claim.privacyConsented,
-      files: shownFiles(),
+      files: draftFiles,
       formOpenedAt,
       website: claim.website,
     });
@@ -297,7 +300,8 @@ $("btnSubmit").addEventListener("click", async () => {
     busy(false);
   }
   closeDraft();
-  await finish(receipt, { caseId: receipt.caseId, email: s.email, formToken: s.token }, []); // no files left: the final receipt at once
+  // S/4 moved the draft files to the claim: nothing left to upload, the receipt counts them.
+  await finish(receipt, { caseId: receipt.caseId, email: s.email, formToken: s.token }, [], moved);
 });
 
 /** Drafts off: submitClaim, then each file is uploaded to the claim, as before drafts. */
@@ -315,13 +319,13 @@ async function submitOnce(claim: ClaimInput, ctx: UploadContext): Promise<void> 
   await finish(receipt, { ...ctx, caseId: receipt.caseId }, readUploads());
 }
 
-/** The receipt page, then the uploads that are left. */
-async function finish(receipt: ClaimReceipt, ctx: UploadContext, uploads: UploadItem[]): Promise<void> {
+/** The receipt page, then the uploads that are left. stored: files already on the claim. */
+async function finish(receipt: ClaimReceipt, ctx: UploadContext, uploads: UploadItem[], stored = 0): Promise<void> {
   showReceipt(receipt);
   show("step-claim", false);
   show("step-done", true);
   window.scrollTo(0, 0);
-  await uploadAll(ctx, uploads);
+  await uploadAll(ctx, uploads, stored);
 }
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -335,7 +339,10 @@ function setStatus(text: string): void {
 
 function showSaveState(state: SaveState, info?: DraftSaved | ApiError): void {
   const saved = info as DraftSaved | undefined;
-  if (state === "saved") lastSavedAt = saved?.savedAt ?? "";
+  if (state === "saved") {
+    lastSavedAt = saved?.savedAt ?? "";
+    if (filesWaiting()) syncAll(); // the draft exists now: store the files that waited for it
+  }
   const text: Record<SaveState, string> = {
     saving: "Saving...",
     saved: saved?.savedAt ? `Saved ${clock(saved.savedAt)}` : "Saved",

@@ -138,11 +138,11 @@ async function run(items: UploadItem[]): Promise<void> {
   $("uploadStatus").textContent = `${plural(uploaded, "file")} uploaded, ${failed.length} failed.`;
 }
 
-/** Called by main.ts right after the receipt is on screen. */
-export async function uploadAll(ctx: UploadContext, items: UploadItem[]): Promise<void> {
+/** Called by main.ts right after the receipt is on screen. stored: files already on the claim (moved from the draft). */
+export async function uploadAll(ctx: UploadContext, items: UploadItem[], stored = 0): Promise<void> {
   context = ctx;
-  uploaded = 0;
-  total = items.length;
+  uploaded = stored;
+  total = stored + items.length;
   await run(items);
 }
 

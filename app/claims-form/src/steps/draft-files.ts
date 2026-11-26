@@ -31,6 +31,9 @@ const SLOTS: FileSlot[] = [...PHOTO_SLOTS, ...DOCUMENT_SLOTS];
 /** Something is not in S/4 yet: an upload or removal is queued, failed or waiting. Submit must wait. */
 export const pending = (): boolean => running > 0 || failed.size > 0 || orphans.length > 0 || waiting;
 
+/** Files wait for a draft that could not be created yet (a field was not valid, or the session expired). */
+export const filesWaiting = (): boolean => waiting;
+
 /** The stored rows of the files on screen, for submitDraft. S/4 moves only these to the claim. */
 export const shownFiles = () => [...stored.entries()].filter(([f, row]) => onScreen(row.slot, f)).map(([, row]) => row);
 
@@ -64,7 +67,8 @@ export function syncSlot(slot: FileSlot): void {
     if (!files.list(slot).length && !hasRows && !orphans.length) return; // nothing to store, no empty draft
     const draftId = await ensureDraft();
     if (!draftId) {
-      waiting = true; // the Verify button of the new code calls syncAll()
+      waiting = true; // the next good save (main.ts) or the Verify button of the new code calls syncAll()
+      show("btnRetryUploads", true);
       return;
     }
     waiting = false;
