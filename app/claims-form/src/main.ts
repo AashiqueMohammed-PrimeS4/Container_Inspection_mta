@@ -341,7 +341,10 @@ function showSaveState(state: SaveState, info?: DraftSaved | ApiError): void {
   const saved = info as DraftSaved | undefined;
   if (state === "saved") {
     lastSavedAt = saved?.savedAt ?? "";
-    if (filesWaiting()) syncAll(); // the draft exists now: store the files that waited for it
+    if (filesWaiting()) {
+      show("btnRetryUploads", false); // the files that waited for the draft are stored now
+      syncAll();
+    }
   }
   const text: Record<SaveState, string> = {
     saving: "Saving...",
