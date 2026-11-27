@@ -74,7 +74,7 @@ async function addPhotos(tile: HTMLElement, input: HTMLInputElement): Promise<vo
 
   const add = tile.querySelector<HTMLElement & { disabled: boolean }>(".add")!;
   const counter = tile.querySelector(".count")!;
-  busy(true);
+  busy(true, "Preparing photos…");
   add.disabled = true;
   try {
     for (const [i, f] of chosen.entries()) {

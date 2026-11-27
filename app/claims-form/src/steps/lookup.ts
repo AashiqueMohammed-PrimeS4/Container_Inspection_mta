@@ -1,6 +1,6 @@
 // Section 2: Look up. Sales order (item) or delivery -> shipment details from S/4, the customer checks them.
 import { call } from "../api/client";
-import { $, show, type Field } from "../lib/dom";
+import { $, busy, show, type Field } from "../lib/dom";
 import { clearFieldError, showCallError } from "../lib/errors";
 import type { LookupRow } from "../models/claim";
 
@@ -101,8 +101,8 @@ async function lookUp(session: Session): Promise<void> {
   for (const id of ["salesOrder", "lineItem", "delivery"]) clearFieldError(id);
   show("lookupPickField", false);
   show("lookupMsg", false);
-  const button = $("btnLookup");
-  button.disabled = true;
+  $("btnLookup").disabled = true;
+  busy(true, "Looking up…");
   try {
     rows = await call<{ value: LookupRow[] }>("lookup", {
       ...s,
@@ -114,6 +114,7 @@ async function lookUp(session: Session): Promise<void> {
     showCallError(e, "lookupMsg"); // wrong number: under its field; S/4 down: in the strip
     return;
   } finally {
+    busy(false);
     updateLookupButton();
   }
   if (!rows.length) tell("We found no shipment for this number. Please check it, or enter the details yourself.", "Critical");

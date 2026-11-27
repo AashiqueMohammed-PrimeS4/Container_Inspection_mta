@@ -1,7 +1,7 @@
 // Draft files: one queue for uploads and removals, and the stored files of a draft that opens again.
 import { call, type ApiError } from "../api/client";
 import { toBase64 } from "../lib/compress";
-import { show } from "../lib/dom";
+import { $, show } from "../lib/dom";
 import { note } from "../lib/errors";
 import { DOCUMENT_SLOTS, PHOTO_SLOTS, type FileSlot } from "../models/claim";
 import type { DraftFile } from "../models/draft";
@@ -22,6 +22,18 @@ const failed = new Set<files.PickedFile>();
 let waiting = false;
 let queue: Promise<void> = Promise.resolve();
 let running = 0;
+/** Uploads of the current run: shown as "Saving files: 3 of 8" until the queue is empty. */
+let toSave = 0;
+let saved = 0;
+
+/** The upload count, under the photos and next to the Save draft button. */
+function progress(): void {
+  const text = toSave ? `Saving files: ${saved} of ${toSave}` : "";
+  for (const id of ["fileProgress", "fileProgressBottom"]) {
+    $(id).textContent = text;
+    show(id, Boolean(text));
+  }
+}
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const transient = (e: unknown) => e instanceof TypeError || ((e as ApiError)?.status ?? 0) >= 500;
@@ -45,6 +57,10 @@ function enqueue(job: () => Promise<void>): void {
     .catch(() => undefined)
     .finally(() => {
       running--;
+      if (!running) {
+        toSave = saved = 0; // run done (or failed: the failure message says what is left)
+        progress();
+      }
     });
 }
 
@@ -78,7 +94,15 @@ export function syncSlot(slot: FileSlot): void {
         orphans.push(row);
       }
     await removeOrphans(draftId);
-    for (const f of files.list(slot)) if (!stored.has(f)) await upload(draftId, slot, f);
+    const todo = files.list(slot).filter((f) => !stored.has(f));
+    toSave += todo.length;
+    progress();
+    for (const f of todo) {
+      if (stored.has(f)) continue;
+      await upload(draftId, slot, f);
+      saved++;
+      progress();
+    }
   });
 }
 

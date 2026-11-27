@@ -1,6 +1,7 @@
 // Entry point: gate, drafts list, form with autosave, receipt. The steps never import each other.
 import "./ui5";
 import { call, onSessionExpired, type ApiError } from "./api/client";
+import { ask, initAsk } from "./lib/ask";
 import { $, busy, show, toast } from "./lib/dom";
 import { clearOnEdit, clearStates, focusFirstError, note, showCallError, showFieldErrors } from "./lib/errors";
 import type { ClaimInput, ClaimReceipt, UploadItem, VerifyResult } from "./models/claim";
@@ -49,6 +50,7 @@ initPreview({
   },
 });
 initReceipt();
+initAsk();
 clearOnEdit($("step-claim"));
 
 // No title field in the form: capm makes the title from the delivery or sales order and the container.
@@ -177,6 +179,7 @@ async function copyDraft(id: string): Promise<void> {
     const data = JSON.parse(d.data) as DraftData;
     const kept = Object.fromEntries(COPY_FIELDS.filter((f) => data[f] !== undefined).map((f) => [f, data[f]]));
     await startForm(null, kept as DraftData);
+    toast("Details copied");
     note("msg2", "Contact and shipment details are copied. Photos, files, the carrier number and the seal are not copied. Add them for this claim.");
   } catch (e) {
     showCallError(e, "msg0");
@@ -242,13 +245,15 @@ async function restore(id: string): Promise<void> {
     const r = await call<DraftSaved>("restoreDraft", { ...auth(), draftId: id });
     setToken(r.token);
     await showDrafts();
+    toast("Draft restored");
   } catch (e) {
     showCallError(e, "msg0");
   }
 }
 
 async function removeDraft(id: string, fromForm: boolean): Promise<void> {
-  if (!confirm("Delete this draft and its files? This cannot be undone.")) return;
+  const text = "Delete this draft and its files? This cannot be undone.";
+  if (!(await ask({ title: "Delete draft", text, ok: "Delete", danger: true }))) return;
   try {
     await call("deleteDraft", { ...auth(), draftId: id });
   } catch (e) {
@@ -267,7 +272,7 @@ function signOut(): void {
 
 /** Leaves the form: save first. If the save fails, ask, then leave without the "Leave site?" prompt. */
 async function leave(then: () => void): Promise<void> {
-  if (!(await flush()) && !confirm("Your last changes are not saved. Leave anyway?")) return;
+  if (!(await flush()) && !(await ask({ title: "Changes not saved", text: "Your last changes are not saved. Leave anyway?", ok: "Leave" }))) return;
   closeDraft();
   then();
 }
@@ -340,7 +345,7 @@ $("btnSubmit").addEventListener("click", async () => {
   if (pending()) return note("msgFiles", "Wait until all files are saved, or use Retry uploads.");
   let receipt: ClaimReceipt;
   let moved = 0;
-  busy(true);
+  busy(true, "Submitting your claim…");
   try {
     if (!(await flush())) return; // a panel (conflict or new code) is showing
     const { draftId, version } = current();
@@ -371,7 +376,7 @@ $("btnSubmit").addEventListener("click", async () => {
 /** Drafts off: submitClaim, then each file is uploaded to the claim, as before drafts. */
 async function submitOnce(claim: ClaimInput, ctx: UploadContext): Promise<void> {
   let receipt: ClaimReceipt;
-  busy(true);
+  busy(true, "Submitting your claim…");
   try {
     receipt = await call<ClaimReceipt>("submitClaim", { claim });
   } catch (e) {

@@ -17,7 +17,7 @@ function showCodePhase(on: boolean): void {
 /** requestCode for the typed email. */
 async function sendCode(): Promise<void> {
   clearStates();
-  busy(true);
+  busy(true, "Sending code…");
   try {
     await call("requestCode", { email: email() });
     showCodePhase(true);
@@ -37,7 +37,7 @@ export function initGate(onVerified: (email: string, token: string, drafts: bool
 
   $("btnVerify").addEventListener("click", async () => {
     clearStates();
-    busy(true);
+    busy(true, "Checking code…");
     try {
       const { token, drafts } = await call<VerifyResult>("verifyCode", {
         email: email(),

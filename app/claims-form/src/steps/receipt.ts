@@ -1,6 +1,7 @@
 // Step 3: the receipt. It shows the upload progress first and the final receipt when every file is stored.
 import { call, type ApiError } from "../api/client";
 import { toBase64 } from "../lib/compress";
+import { ask } from "../lib/ask";
 import { $, show } from "../lib/dom";
 import { log } from "../lib/log";
 import type { ClaimReceipt, UploadItem, UploadResult } from "../models/claim";
@@ -150,9 +151,10 @@ export async function uploadAll(ctx: UploadContext, items: UploadItem[], stored 
 export function initReceipt(): void {
   $("btnNew").addEventListener("click", () => location.reload());
   $("btnRetry").addEventListener("click", () => void run(failed.map((f) => f.item)));
-  $("btnSkip").addEventListener("click", () => {
+  $("btnSkip").addEventListener("click", async () => {
     const skipped = failed.length;
-    if (!confirm(`Finish without ${plural(skipped, "file")}? Our team sees the claim without them.`)) return;
+    const text = `Finish without ${plural(skipped, "file")}? Our team sees the claim without them.`;
+    if (!(await ask({ title: "Finish without files", text, ok: "Finish" }))) return;
     failed = [];
     renderFailures();
     finish(skipped);

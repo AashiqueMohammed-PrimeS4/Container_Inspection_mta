@@ -17,9 +17,48 @@ let actions: Actions;
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
+type MenuItem = { text: string; run: () => void; disabled?: boolean; separatorBefore?: boolean };
+type Menu = HTMLElement & { open: boolean; opener: HTMLElement | string };
+/** The items of the row whose menu is open, by text. */
+let menuItems = new Map<string, () => void>();
+
 export function initDrafts(a: Actions): void {
   actions = a;
   $("btnNewDraft").addEventListener("click", () => actions.startNew());
+  // Run the action after the menu closed: the menu gives focus back to its button, and a dialog opened before that loses focus.
+  $("draftMenu").addEventListener("item-click", (e) => {
+    const text = ((e as CustomEvent).detail?.item as HTMLElement & { text: string })?.text;
+    const run = menuItems.get(text);
+    $("draftMenu").addEventListener("close", () => run?.(), { once: true });
+  });
+}
+
+/** Opens the one shared menu under the "More actions" button of a row. */
+function openMenu(opener: HTMLElement, items: MenuItem[]): void {
+  const menu = $("draftMenu") as Menu;
+  menu.replaceChildren(
+    ...items.flatMap((i) => {
+      const item = document.createElement("ui5-menu-item") as HTMLElement & { text: string; disabled: boolean };
+      item.text = i.text;
+      item.disabled = Boolean(i.disabled);
+      return i.separatorBefore ? [document.createElement("ui5-menu-separator"), item] : [item];
+    }),
+  );
+  menuItems = new Map(items.map((i) => [i.text, i.run]));
+  menu.opener = opener;
+  menu.open = true;
+}
+
+/** The "⋯" button. Icon only, so it carries a name for screen readers and a tooltip. */
+function moreButton(items: () => MenuItem[]): HTMLElement {
+  const b = document.createElement("ui5-button") as HTMLElement & { icon: string; design: string; tooltip: string; accessibleName: string };
+  b.icon = "overflow";
+  b.design = "Transparent";
+  b.tooltip = "More actions";
+  b.accessibleName = "More actions";
+  b.className = "more";
+  b.addEventListener("click", () => openMenu(b, items()));
+  return b;
 }
 
 function button(text: string, onClick: () => void, design = "Default", disabled = false): HTMLElement {
@@ -53,11 +92,15 @@ function row(d: DraftSummary, full: boolean): HTMLElement {
   r.className = "draft-row";
   r.dataset.draft = d.draftId;
   const actionsCell = cell("", "cell-actions");
-  if (open) actionsCell.append(button("Continue", () => actions.open(d.draftId), "Emphasized"), button("Rename", () => actions.rename(d), "Transparent"));
+  // One main button, the rest in "More actions". Delete is last, after a line, and asks first (main.ts).
+  if (open) actionsCell.append(button("Continue", () => actions.open(d.draftId), "Emphasized"));
   if (!open && d.canRestore) actionsCell.append(button("Restore", () => actions.restore(d.draftId), "Default", full));
   actionsCell.append(
-    button("Copy details", () => actions.copy(d.draftId), "Default", full),
-    button("Delete", () => actions.remove(d.draftId), "Transparent"),
+    moreButton(() => [
+      ...(open ? [{ text: "Rename", run: () => actions.rename(d) }] : []),
+      { text: "Copy details", run: () => actions.copy(d.draftId), disabled: full },
+      { text: "Delete", run: () => actions.remove(d.draftId), separatorBefore: true },
+    ]),
   );
   r.append(
     cell(d.title || `Draft started ${when(d.createdAt)}`, "name"),

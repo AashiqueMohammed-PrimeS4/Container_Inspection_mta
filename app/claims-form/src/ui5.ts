@@ -16,8 +16,12 @@ import "@ui5/webcomponents/dist/Link.js";
 import "@ui5/webcomponents/dist/Dialog.js";
 import "@ui5/webcomponents/dist/ProgressIndicator.js";
 import "@ui5/webcomponents/dist/Toast.js";
+import "@ui5/webcomponents/dist/Menu.js";
+import "@ui5/webcomponents/dist/MenuItem.js";
+import "@ui5/webcomponents/dist/MenuSeparator.js";
 // Only the icons used on the page
 import "@ui5/webcomponents-icons/dist/camera.js";
+import "@ui5/webcomponents-icons/dist/overflow.js";
 // Date and number formats for "en", bundled so the page loads no locale data from the public CDN.
 import { registerLocaleDataLoader } from "@ui5/webcomponents-base/dist/asset-registries/LocaleData.js";
 import type { CLDRData } from "@ui5/webcomponents-base/dist/asset-registries/LocaleData.js";

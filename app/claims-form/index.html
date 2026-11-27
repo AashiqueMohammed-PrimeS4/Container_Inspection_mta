@@ -329,7 +329,7 @@
       }
       .draft-row {
         display: grid;
-        grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) 56px 76px minmax(0, 1fr) 330px; /* fixed action column: header and rows line up */
+        grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) 56px 76px minmax(0, 1fr) 170px; /* fixed action column: header and rows line up */
         gap: 12px;
         align-items: center;
         padding: 10px 16px;
@@ -356,6 +356,10 @@
         flex-wrap: wrap;
         gap: 4px;
         justify-content: flex-end;
+      }
+      .ask-text {
+        margin: 4px 0;
+        max-width: 420px;
       }
       .rename-field {
         min-width: min(420px, 80vw);
@@ -625,6 +629,19 @@
         <h3 id="expiredHead" hidden>Expired drafts</h3>
         <div id="draftsExpired" class="draft-table"></div>
       </section>
+
+      <!-- Confirm dialog for Delete, Leave without saving, Finish without files (src/lib/ask.ts). -->
+      <ui5-dialog id="askDialog" header-text="Confirm">
+        <p id="askText" class="ask-text"></p>
+        <div slot="footer" class="preview-actions">
+          <span class="spacer"></span>
+          <ui5-button id="askCancel" design="Transparent">Cancel</ui5-button>
+          <ui5-button id="askOk" design="Emphasized">OK</ui5-button>
+        </div>
+      </ui5-dialog>
+
+      <!-- "More actions" menu of a draft row; items are set per row (src/steps/drafts.ts). -->
+      <ui5-menu id="draftMenu"></ui5-menu>
 
       <!-- Rename a draft from the list (src/main.ts renameDraft). -->
       <ui5-dialog id="renameDialog" header-text="Rename draft">
@@ -1003,6 +1020,7 @@
               hidden
             ></ui5-message-strip>
             <ui5-button id="btnRetryUploads" hidden>Retry uploads</ui5-button>
+            <p id="fileProgress" class="hint" aria-live="polite" hidden></p>
             <div class="tiles" id="files">
               <div class="tile" data-slot="EV_01">
                 <ui5-icon name="camera"></ui5-icon>
@@ -1153,6 +1171,7 @@
               <ui5-button id="btnDraft">Save draft</ui5-button>
               <ui5-button id="btnDeleteDraft" design="Transparent">Delete draft</ui5-button>
               <span id="saveStateBottom" class="hint" style="margin: 0" aria-live="polite"></span>
+              <span id="fileProgressBottom" class="hint" style="margin: 0" hidden></span>
             </div>
           </section>
         </div>

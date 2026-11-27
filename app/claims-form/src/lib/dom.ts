@@ -16,8 +16,9 @@ export const show = (id: string, on: boolean): void => {
   $(id).hidden = !on;
 };
 
-/** Spinner on, the action buttons off, and back. */
-export const busy = (on: boolean): void => {
+/** Spinner in the middle of the screen with a text, the action buttons off, and back. */
+export const busy = (on: boolean, text = "Please wait…"): void => {
+  if (on) ($("busy") as Field & { text: string }).text = text;
   show("busy", on);
   $("btnCode").disabled = on;
   $("btnVerify").disabled = on;
