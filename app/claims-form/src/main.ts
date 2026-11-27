@@ -51,8 +51,10 @@ initPreview({
 initReceipt();
 clearOnEdit($("step-claim"));
 
-// No title field: capm makes the title from the delivery or sales order and the container.
-initDraft({ read: readDraftData, title: () => "", onState: showSaveState });
+// No title field in the form: capm makes the title from the delivery or sales order and the container.
+// A name given with Rename on the list is kept: each save sends it again, else capm would replace it.
+let ownTitle = "";
+initDraft({ read: readDraftData, title: () => ownTitle, onState: showSaveState });
 
 // Any call answered SESSION_EXPIRED: the new-code panel while the form is open, else back to the gate.
 onSessionExpired(() => {
@@ -92,6 +94,7 @@ initGate((email, token, drafts) => {
 });
 initDrafts({
   open: (id) => void openDraftById(id),
+  rename: (d) => void renameDraft(d),
   copy: (id) => void copyDraft(id),
   remove: (id) => void removeDraft(id, false),
   restore: (id) => void restore(id),
@@ -110,6 +113,8 @@ if (saved) {
 
 /** After the gate: the drafts list when drafts are on, else the empty form. */
 function enter(): Promise<void> {
+  $("whoEmail").textContent = session()?.email ?? "";
+  show("who", true);
   return draftsOn() ? showDrafts() : startForm(null);
 }
 
@@ -135,6 +140,7 @@ async function startForm(d: DraftDetail | null, prefill?: DraftData): Promise<vo
   for (const id of ["draftBar", "btnDraft", "btnDeleteDraft"]) show(id, draftsOn());
   $("draftExpiry").textContent = "";
   lastSavedAt = "";
+  ownTitle = d?.ownTitle ?? "";
   setStatus(draftsOn() && !d ? "Not saved yet" : "");
   $("emailEcho").value = session()!.email;
   loading = true;
@@ -170,10 +176,56 @@ async function copyDraft(id: string): Promise<void> {
     const data = JSON.parse(d.data) as DraftData;
     const kept = Object.fromEntries(COPY_FIELDS.filter((f) => data[f] !== undefined).map((f) => [f, data[f]]));
     await startForm(null, kept as DraftData);
+    note("msg2", "Contact and shipment details are copied. Photos, files, the carrier number and the seal are not copied. Add them for this claim.");
   } catch (e) {
     showCallError(e, "msg0");
   }
 }
+
+type Dialog = HTMLElement & { open: boolean };
+let renaming: DraftSummary | null = null;
+
+/** Rename on the list: opens the dialog with the name the customer gave, empty for the automatic name. */
+async function renameDraft(d: DraftSummary): Promise<void> {
+  try {
+    const detail = await call<DraftDetail>("readDraft", { ...auth(), draftId: d.draftId });
+    renaming = detail;
+    $("renameInput").value = detail.ownTitle ?? "";
+    ($("renameDialog") as Dialog).open = true;
+    $("renameInput").focus();
+  } catch (e) {
+    showCallError(e, "msg0");
+  }
+}
+
+/** Saves the draft again with the same data and the new name. Empty name: capm makes the automatic one. */
+async function saveRename(): Promise<void> {
+  const d = renaming as DraftDetail | null;
+  if (!d) return;
+  $("renameSave").disabled = true;
+  try {
+    const title = ($("renameInput").value ?? "").trim().slice(0, 60);
+    const r = await call<DraftSaved>("saveDraft", { ...auth(), draftId: d.draftId, version: d.version, title, data: d.data });
+    setToken(r.token);
+    ($("renameDialog") as Dialog).open = false;
+    renaming = null;
+    await showDrafts();
+  } catch (e) {
+    ($("renameDialog") as Dialog).open = false;
+    renaming = null;
+    showCallError(e, "msg0");
+  } finally {
+    $("renameSave").disabled = false;
+  }
+}
+$("renameSave").addEventListener("click", () => void saveRename());
+$("renameInput").addEventListener("keydown", (e) => {
+  if ((e as KeyboardEvent).key === "Enter") void saveRename();
+});
+$("renameCancel").addEventListener("click", () => {
+  ($("renameDialog") as Dialog).open = false;
+  renaming = null;
+});
 
 async function restore(id: string): Promise<void> {
   try {
@@ -218,7 +270,8 @@ $("btnDraft").addEventListener("click", async () => {
 });
 $("btnMyDrafts").addEventListener("click", () => void leave(() => location.reload()));
 $("btnBack").addEventListener("click", () => void leave(signOut));
-$("btnSignOut").addEventListener("click", signOut);
+// Sign out in the header: from the form, save first.
+$("btnSignOut").addEventListener("click", () => ($("step-claim").hidden ? signOut() : void leave(signOut)));
 $("btnDeleteDraft").addEventListener("click", () => {
   const { draftId } = current();
   if (draftId) void removeDraft(draftId, true);

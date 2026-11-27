@@ -30,6 +30,8 @@ export type DraftData = Partial<
 /** Save 3 s after the last edit. */
 export const AUTOSAVE_MS = 3000;
 export const MAX_OPEN_DRAFTS = 10;
+/** S/4 keeps a draft this many days after the last save. */
+export const KEEP_DAYS = 30;
 /** From this age the form asks to check the contact and shipment details. */
 export const STALE_DAYS = 30;
 /** Copy keeps sections 1 and 2 without the carrier number (container) and the seal. */
