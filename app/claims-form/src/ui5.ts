@@ -15,6 +15,7 @@ import "@ui5/webcomponents/dist/FileUploader.js";
 import "@ui5/webcomponents/dist/Link.js";
 import "@ui5/webcomponents/dist/Dialog.js";
 import "@ui5/webcomponents/dist/ProgressIndicator.js";
+import "@ui5/webcomponents/dist/Toast.js";
 // Only the icons used on the page
 import "@ui5/webcomponents-icons/dist/camera.js";
 // Date and number formats for "en", bundled so the page loads no locale data from the public CDN.

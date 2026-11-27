@@ -1,7 +1,7 @@
 // Entry point: gate, drafts list, form with autosave, receipt. The steps never import each other.
 import "./ui5";
 import { call, onSessionExpired, type ApiError } from "./api/client";
-import { $, busy, show } from "./lib/dom";
+import { $, busy, show, toast } from "./lib/dom";
 import { clearOnEdit, clearStates, focusFirstError, note, showCallError, showFieldErrors } from "./lib/errors";
 import type { ClaimInput, ClaimReceipt, UploadItem, VerifyResult } from "./models/claim";
 import { COPY_FIELDS, STALE_DAYS, type DraftData, type DraftDetail, type DraftSaved, type DraftSummary } from "./models/draft";
@@ -23,7 +23,7 @@ import { filesWaiting, loadStored, pending, shownFiles, syncAll, syncSlot } from
 import { initDrafts, renderDrafts } from "./steps/drafts";
 import { initGate } from "./steps/gate";
 import { checkRequired, initForm, readClaim, readDraftData, writeClaim } from "./steps/form";
-import { initLookup } from "./steps/lookup";
+import { initLookup, updateLookupButton } from "./steps/lookup";
 import { initPhotos, readFiles, readUploads, renderSlot } from "./steps/photos";
 import { initPreview, openPreview } from "./steps/preview";
 import { initReceipt, showReceipt, uploadAll, type UploadContext } from "./steps/receipt";
@@ -152,6 +152,7 @@ async function startForm(d: DraftDetail | null, prefill?: DraftData): Promise<vo
     showCallError(e, "msg2");
   } finally {
     loading = false;
+    updateLookupButton(); // values from the draft or a copy are set without input events
   }
   if (draftsOn()) openDraft(d); // drafts off: no autosave, flush() has nothing to do
   if (prefill) changed(); // a copy is saved at once as a new draft
@@ -184,15 +185,17 @@ async function copyDraft(id: string): Promise<void> {
 
 type Dialog = HTMLElement & { open: boolean };
 let renaming: DraftSummary | null = null;
+/** The automatic name shown in the list, or "" when the customer gave a name. Saved unchanged, it stays automatic. */
+let autoTitle = "";
 
-/** Rename on the list: opens the dialog with the name the customer gave, empty for the automatic name. */
+/** Rename on the list: opens the dialog with the shown name, all text selected. */
 async function renameDraft(d: DraftSummary): Promise<void> {
   try {
     const detail = await call<DraftDetail>("readDraft", { ...auth(), draftId: d.draftId });
     renaming = detail;
-    $("renameInput").value = detail.ownTitle ?? "";
+    autoTitle = detail.ownTitle ? "" : (d.title ?? "");
+    $("renameInput").value = detail.ownTitle || autoTitle;
     ($("renameDialog") as Dialog).open = true;
-    $("renameInput").focus();
   } catch (e) {
     showCallError(e, "msg0");
   }
@@ -204,12 +207,14 @@ async function saveRename(): Promise<void> {
   if (!d) return;
   $("renameSave").disabled = true;
   try {
-    const title = ($("renameInput").value ?? "").trim().slice(0, 60);
+    const typed = ($("renameInput").value ?? "").trim().slice(0, 60);
+    const title = autoTitle && typed === autoTitle ? "" : typed; // unchanged automatic name: capm keeps it automatic
     const r = await call<DraftSaved>("saveDraft", { ...auth(), draftId: d.draftId, version: d.version, title, data: d.data });
     setToken(r.token);
     ($("renameDialog") as Dialog).open = false;
     renaming = null;
     await showDrafts();
+    toast("Draft renamed");
   } catch (e) {
     ($("renameDialog") as Dialog).open = false;
     renaming = null;
@@ -219,6 +224,11 @@ async function saveRename(): Promise<void> {
   }
 }
 $("renameSave").addEventListener("click", () => void saveRename());
+// After the dialog opened: focus the box and select the name, so typing replaces it.
+$("renameDialog").addEventListener("open", () => {
+  $("renameInput").focus();
+  (($("renameInput") as HTMLElement).shadowRoot?.querySelector("input") as HTMLInputElement | null)?.select();
+});
 $("renameInput").addEventListener("keydown", (e) => {
   if ((e as KeyboardEvent).key === "Enter") void saveRename();
 });
@@ -266,10 +276,11 @@ async function leave(then: () => void): Promise<void> {
 $("btnDraft").addEventListener("click", async () => {
   if (!current().draftId && !hasUnsaved()) return setStatus("Nothing to save yet. Fill in a field first.");
   const wasSaved = !hasUnsaved();
-  if ((await flush()) && wasSaved) setStatus(lastSavedAt ? `All changes saved ${clock(lastSavedAt)}` : "All changes saved");
+  if (!(await flush())) return; // the save state and any panel say why
+  if (wasSaved) setStatus(lastSavedAt ? `All changes saved ${clock(lastSavedAt)}` : "All changes saved");
+  toast(lastSavedAt ? `Draft saved at ${clock(lastSavedAt)}` : "Draft saved");
 });
 $("btnMyDrafts").addEventListener("click", () => void leave(() => location.reload()));
-$("btnBack").addEventListener("click", () => void leave(signOut));
 // Sign out in the header: from the form, save first.
 $("btnSignOut").addEventListener("click", () => ($("step-claim").hidden ? signOut() : void leave(signOut)));
 $("btnDeleteDraft").addEventListener("click", () => {
@@ -410,7 +421,7 @@ function showSaveState(state: SaveState, info?: DraftSaved | ApiError): void {
     invalid: "Not saved",
   };
   setStatus(text[state]);
-  if (saved?.expiresOn) $("draftExpiry").textContent = `Kept until ${new Date(saved.expiresOn).toLocaleDateString()}`;
+  if (saved?.expiresOn) $("draftExpiry").textContent = `Expires on ${new Date(saved.expiresOn).toLocaleDateString()}`;
   show("conflict", state === "conflict");
   show("reverify", state === "reverify");
   if (state === "closed" || state === "limit" || state === "invalid") showCallError(info, "msg2");

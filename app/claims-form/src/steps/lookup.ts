@@ -69,6 +69,7 @@ function fill(row: LookupRow): void {
     else missing.push(what);
   }
   onFilled();
+  updateLookupButton();
   if (missing.length) tell(`Filled from delivery ${row.delivery}. Not in our lists: ${missing.join(", ")}. Please pick them below.`, "Critical");
   else tell(`Filled from delivery ${row.delivery}. Please check the details below.`);
 }
@@ -113,16 +114,26 @@ async function lookUp(session: Session): Promise<void> {
     showCallError(e, "lookupMsg"); // wrong number: under its field; S/4 down: in the strip
     return;
   } finally {
-    button.disabled = false;
+    updateLookupButton();
   }
   if (!rows.length) tell("We found no shipment for this number. Please check it, or enter the details yourself.", "Critical");
   else if (rows.length === 1) fill(rows[0]);
   else offer(rows);
 }
 
+/** Look up needs a sales order or a delivery number. A line item alone is not enough (capm lookup.js). */
+export function updateLookupButton(): void {
+  const has = (id: string) => Boolean($(id).value?.trim());
+  $("btnLookup").disabled = !(has("salesOrder") || has("delivery"));
+}
+
 /** Wires the Look up button and the delivery select. */
 export function initLookup(session: Session, filledHook: () => void = () => {}): void {
   onFilled = filledHook;
+  // input: typing and paste; change: autofill and values set by the page.
+  for (const id of ["salesOrder", "lineItem", "delivery"])
+    for (const type of ["input", "change"]) $(id).addEventListener(type, updateLookupButton);
+  updateLookupButton();
   $("btnLookup").addEventListener("click", () => lookUp(session));
   $("lookupPick").addEventListener("change", () => {
     const row = rows[Number($("lookupPick").value)];

@@ -535,6 +535,16 @@
           flex-wrap: wrap;
         }
       }
+      /* Busy indicator: over the whole screen, so it is visible on a long form. */
+      #busy:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.8);
+      }
     </style>
   </head>
   <body>
@@ -621,7 +631,7 @@
         <div class="field rename-field">
           <ui5-label for="renameInput">Draft name</ui5-label>
           <ui5-input id="renameInput" maxlength="60" placeholder="For example: Shortage at Al Ain store"></ui5-input>
-          <span class="hint">Leave empty to use the delivery and container number.</span>
+          <span class="hint">Clear the name to use the delivery and container number.</span>
         </div>
         <div slot="footer" class="preview-actions">
           <span class="spacer"></span>
@@ -1141,7 +1151,6 @@
                 >Submit claim</ui5-button
               >
               <ui5-button id="btnDraft">Save draft</ui5-button>
-              <ui5-button id="btnBack">Change email</ui5-button>
               <ui5-button id="btnDeleteDraft" design="Transparent">Delete draft</ui5-button>
               <span id="saveStateBottom" class="hint" style="margin: 0" aria-live="polite"></span>
             </div>
@@ -1191,7 +1200,10 @@
         </div>
       </ui5-dialog>
 
-      <ui5-busy-indicator id="busy" size="M" hidden></ui5-busy-indicator>
+      <!-- Busy: shown in the middle of the screen while a call runs (lib/dom.ts busy). -->
+      <ui5-busy-indicator id="busy" size="L" active delay="300" text="Please wait…" hidden></ui5-busy-indicator>
+      <!-- Short confirmations, for example "Draft saved at 18:05" (lib/dom.ts toast). -->
+      <ui5-toast id="toast" placement="BottomCenter" duration="3000"></ui5-toast>
     </main>
   </body>
 </html>

@@ -43,7 +43,7 @@ function cell(text: string, className = "", label = ""): HTMLElement {
 function header(expired: boolean): HTMLElement {
   const row = document.createElement("div");
   row.className = "draft-row head";
-  row.append(cell("Draft"), cell(expired ? "Expired" : "Last saved"), cell("Files"), cell("Sections"), cell(expired ? "" : "Kept until"), cell(""));
+  row.append(cell("Draft"), cell(expired ? "Expired" : "Last saved"), cell("Files"), cell("Sections"), cell(expired ? "" : "Expires on"), cell(""));
   return row;
 }
 
@@ -64,7 +64,7 @@ function row(d: DraftSummary, full: boolean): HTMLElement {
     open ? cell(when(d.savedAt), "", "Last saved") : cell(day(d.expiresOn), "", "Expired"),
     cell(String(d.fileCount), "", "Files"),
     cell(`${d.progress} of 4`, "", "Sections"),
-    cell(open ? day(d.expiresOn) : "", "", open ? "Kept until" : ""),
+    cell(open ? day(d.expiresOn) : "", "", open ? "Expires on" : ""),
     actionsCell,
   );
   return r;
@@ -76,7 +76,7 @@ export function renderDrafts(list: DraftSummary[]): void {
   const full = open.length >= MAX_OPEN_DRAFTS;
   $("draftCount").textContent = "Draft claims";
   $("draftUsage").textContent =
-    `${open.length} of ${MAX_OPEN_DRAFTS} drafts used. A draft is kept for ${KEEP_DAYS} days after your last change.`;
+    `${open.length} of ${MAX_OPEN_DRAFTS} drafts used. A draft expires ${KEEP_DAYS} days after your last change.`;
   $("draftsOpen").replaceChildren(...(open.length ? [header(false), ...open.map((d) => row(d, full))] : []));
   $("draftsExpired").replaceChildren(...(expired.length ? [header(true), ...expired.map((d) => row(d, full))] : []));
   $("expiredHead").hidden = !expired.length;

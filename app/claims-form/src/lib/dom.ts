@@ -24,6 +24,13 @@ export const busy = (on: boolean): void => {
   $("btnSubmit").disabled = on;
 };
 
+/** A short message at the bottom of the screen that closes by itself, for example "Draft saved at 18:05". */
+export const toast = (text: string): void => {
+  const t = $("toast") as Field & { open: boolean };
+  t.textContent = text;
+  t.open = true;
+};
+
 /** Value of the checked radio button in a group, undefined when none is checked. */
 export const radio = (name: string): string | undefined =>
   [...document.querySelectorAll<Field>(`ui5-radio-button[name="${name}"]`)].find((r) => r.checked)?.value;
