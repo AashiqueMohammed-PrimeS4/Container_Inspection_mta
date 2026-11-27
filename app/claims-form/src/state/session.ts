@@ -1,6 +1,7 @@
 // The verified email and its form token, kept for this tab only (sessionStorage).
 const KEY = "claims.session";
 const PENDING = "claims.pending";
+const DONE = "claims.done";
 
 export type Session = { email: string; token: string; drafts?: boolean };
 
@@ -53,6 +54,27 @@ export function takePending(draftId: string | null): unknown {
   try {
     const p = JSON.parse(sessionStorage.getItem(PENDING) ?? "null");
     return p && p.draftId === draftId ? p.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The claim just submitted, shown once in a dialog after the page reloads to the draft list. */
+export type Done = { caseId: string; files: number };
+
+export function keepDone(done: Done): void {
+  try {
+    sessionStorage.setItem(DONE, JSON.stringify(done));
+  } catch {
+    // no dialog after the reload; the mail has the claim number
+  }
+}
+
+export function takeDone(): Done | null {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DONE) ?? "null") as Done | null;
+    sessionStorage.removeItem(DONE);
+    return d?.caseId ? d : null;
   } catch {
     return null;
   }

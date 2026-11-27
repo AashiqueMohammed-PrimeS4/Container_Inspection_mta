@@ -357,6 +357,60 @@
         gap: 4px;
         justify-content: flex-end;
       }
+      .summary {
+        max-width: 640px;
+      }
+      .sum-block {
+        border-bottom: 1px solid var(--line);
+        padding: 6px 0 10px;
+      }
+      .sum-block:last-child {
+        border-bottom: 0;
+      }
+      .sum-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .sum-head h3 {
+        font-size: 15px;
+        margin: 6px 0;
+      }
+      .summary dl {
+        display: grid;
+        grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+        gap: 2px 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .summary dt {
+        color: var(--muted);
+      }
+      .summary dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+      }
+      @media (max-width: 600px) {
+        .summary dl {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .summary dd {
+          margin-bottom: 6px;
+        }
+      }
+      .done-body {
+        max-width: 380px;
+      }
+      .done-number {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
       .ask-text {
         margin: 4px 0;
         max-width: 420px;
@@ -637,6 +691,31 @@
           <span class="spacer"></span>
           <ui5-button id="askCancel" design="Transparent">Cancel</ui5-button>
           <ui5-button id="askOk" design="Emphasized">OK</ui5-button>
+        </div>
+      </ui5-dialog>
+
+      <!-- Summary before submit (src/steps/summary.ts). Content scrolls, the buttons stay in the footer. -->
+      <ui5-dialog id="summaryDialog" header-text="Check your claim before you submit">
+        <div id="summaryBody" class="summary"></div>
+        <div slot="footer" class="preview-actions">
+          <span class="spacer"></span>
+          <ui5-button id="summaryBack" design="Transparent">Back to edit</ui5-button>
+          <ui5-button id="summarySubmit" design="Emphasized">Submit claim</ui5-button>
+        </div>
+      </ui5-dialog>
+
+      <!-- After a draft submit: the claim number, on top of the draft list (src/steps/summary.ts). -->
+      <ui5-dialog id="doneDialog" header-text="Claim submitted" state="Positive">
+        <div class="done-body">
+          <p class="hint" style="margin: 0">Your claim number</p>
+          <div class="done-number"><span id="doneCaseId"></span><ui5-button id="doneCopy" design="Transparent">Copy</ui5-button></div>
+          <p id="doneFiles"></p>
+          <p class="hint">Our team reviews the claim and replies by email.</p>
+        </div>
+        <div slot="footer" class="preview-actions">
+          <span class="spacer"></span>
+          <ui5-button id="doneNew">Start a new claim</ui5-button>
+          <ui5-button id="doneOk" design="Emphasized">Done</ui5-button>
         </div>
       </ui5-dialog>
 

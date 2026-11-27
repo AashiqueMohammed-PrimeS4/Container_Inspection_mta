@@ -19,7 +19,8 @@ import {
   resume,
   type SaveState,
 } from "./state/draft";
-import { auth, clearPending, draftsOn, session, setSession, setToken, takePending } from "./state/session";
+import { auth, clearPending, draftsOn, keepDone, session, setSession, setToken, takeDone, takePending } from "./state/session";
+import { initSummary, openDone, openSummary } from "./steps/summary";
 import { filesWaiting, loadStored, pending, shownFiles, syncAll, syncSlot } from "./steps/draft-files";
 import { initDrafts, renderDrafts } from "./steps/drafts";
 import { initGate } from "./steps/gate";
@@ -51,6 +52,13 @@ initPreview({
 });
 initReceipt();
 initAsk();
+initSummary(
+  () => void submitNow(),
+  () => {
+    clearPending();
+    void startForm(null);
+  },
+);
 clearOnEdit($("step-claim"));
 
 // No title field in the form: capm makes the title from the delivery or sales order and the container.
@@ -110,6 +118,9 @@ initDrafts({
 const saved = session();
 if (saved) {
   $("email").value = saved.email;
+  const done = takeDone();
+  // The dialog does not wait for the list: a slow or failed list never hides the claim number.
+  if (done) openDone(done.caseId, done.files);
   void enter();
 }
 
@@ -329,18 +340,41 @@ $("btnReVerify").addEventListener("click", async () => {
   }
 });
 
-// Submit: checks, the last save, then submitDraft. No upload loop: the files are in S/4 already.
-$("btnSubmit").addEventListener("click", async () => {
+/** The checks of Submit. Returns the claim, or null when a field is missing (the errors show on the form). */
+function checkedClaim(): ClaimInput | null {
   clearStates();
   const s = session();
-  if (!s) return; // the form is only reachable through the gate
+  if (!s) return null; // the form is only reachable through the gate
   const claim = readClaim(readFiles(), formOpenedAt, s.token);
   const missing = checkRequired(claim);
-  if (missing.length) {
-    showFieldErrors(missing);
-    focusFirstError();
-    return;
+  if (!missing.length) return claim;
+  showFieldErrors(missing);
+  focusFirstError();
+  return null;
+}
+
+// Submit: checks, the last save, then the summary dialog. Its "Submit claim" calls submitNow().
+$("btnSubmit").addEventListener("click", async () => {
+  if (!checkedClaim()) return;
+  if (draftsOn()) {
+    if (pending()) return note("msgFiles", "Wait until all files are saved, or use Retry uploads.");
+    busy(true, "Saving your draft…");
+    let saved = false;
+    try {
+      saved = await flush();
+    } finally {
+      busy(false);
+    }
+    if (!saved) return; // a panel (conflict or new code) is showing
   }
+  openSummary();
+});
+
+/** After the summary: submitDraft. No upload loop: the files are in S/4 already. */
+async function submitNow(): Promise<void> {
+  const claim = checkedClaim();
+  const s = session();
+  if (!claim || !s) return;
   if (!draftsOn()) return submitOnce(claim, { caseId: "", email: s.email, formToken: s.token });
   if (pending()) return note("msgFiles", "Wait until all files are saved, or use Retry uploads.");
   let receipt: ClaimReceipt;
@@ -369,9 +403,10 @@ $("btnSubmit").addEventListener("click", async () => {
     busy(false);
   }
   closeDraft();
-  // S/4 moved the draft files to the claim: nothing left to upload, the receipt counts them.
-  await finish(receipt, { caseId: receipt.caseId, email: s.email, formToken: s.token }, [], moved);
-});
+  // S/4 moved the draft files to the claim. A clean page with the draft list, then the claim number in a dialog.
+  keepDone({ caseId: receipt.caseId, files: moved });
+  location.reload();
+}
 
 /** Drafts off: submitClaim, then each file is uploaded to the claim, as before drafts. */
 async function submitOnce(claim: ClaimInput, ctx: UploadContext): Promise<void> {
