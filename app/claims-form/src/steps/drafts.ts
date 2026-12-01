@@ -5,7 +5,6 @@ import { KEEP_DAYS, MAX_OPEN_DRAFTS, type DraftSummary } from "../models/draft";
 type Actions = {
   open(id: string): void;
   rename(d: DraftSummary): void;
-  copy(id: string): void;
   remove(id: string): void;
   restore(id: string): void;
   startNew(): void;
@@ -98,7 +97,6 @@ function row(d: DraftSummary, full: boolean): HTMLElement {
   actionsCell.append(
     moreButton(() => [
       ...(open ? [{ text: "Rename", run: () => actions.rename(d) }] : []),
-      { text: "Copy details", run: () => actions.copy(d.draftId), disabled: full },
       { text: "Delete", run: () => actions.remove(d.draftId), separatorBefore: true },
     ]),
   );

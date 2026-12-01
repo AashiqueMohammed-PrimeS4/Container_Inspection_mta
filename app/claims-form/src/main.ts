@@ -5,7 +5,7 @@ import { ask, initAsk } from "./lib/ask";
 import { $, busy, show, toast } from "./lib/dom";
 import { clearOnEdit, clearStates, focusFirstError, note, showCallError, showFieldErrors } from "./lib/errors";
 import type { ClaimInput, ClaimReceipt, UploadItem, VerifyResult } from "./models/claim";
-import { COPY_FIELDS, STALE_DAYS, type DraftData, type DraftDetail, type DraftSaved, type DraftSummary } from "./models/draft";
+import { STALE_DAYS, type DraftData, type DraftDetail, type DraftSaved, type DraftSummary } from "./models/draft";
 import {
   changed,
   closeDraft,
@@ -105,7 +105,6 @@ initGate((email, token, drafts) => {
 initDrafts({
   open: (id) => void openDraftById(id),
   rename: (d) => void renameDraft(d),
-  copy: (id) => void copyDraft(id),
   remove: (id) => void removeDraft(id, false),
   restore: (id) => void restore(id),
   startNew: () => {
@@ -145,8 +144,8 @@ async function showDrafts(): Promise<void> {
   show("step-drafts", true);
 }
 
-/** Opens the form for a loaded draft, or empty (null), or prefilled for a copy. */
-async function startForm(d: DraftDetail | null, prefill?: DraftData): Promise<void> {
+/** Opens the form for a loaded draft, or empty (null). */
+async function startForm(d: DraftDetail | null): Promise<void> {
   show("step-email", false);
   show("step-drafts", false);
   show("step-claim", true);
@@ -158,17 +157,16 @@ async function startForm(d: DraftDetail | null, prefill?: DraftData): Promise<vo
   $("emailEcho").value = session()!.email;
   loading = true;
   try {
-    const data = (takePending(d?.draftId ?? null) as DraftData | null) ?? (d ? (JSON.parse(d.data) as DraftData) : (prefill ?? {}));
+    const data = (takePending(d?.draftId ?? null) as DraftData | null) ?? (d ? (JSON.parse(d.data) as DraftData) : {});
     await writeClaim(data, lists);
     if (d) await loadStored(d.draftId, d.files);
   } catch (e) {
     showCallError(e, "msg2");
   } finally {
     loading = false;
-    updateLookupButton(); // values from the draft or a copy are set without input events
+    updateLookupButton(); // values from the draft are set without input events
   }
   if (draftsOn()) openDraft(d); // drafts off: no autosave, flush() has nothing to do
-  if (prefill) changed(); // a copy is saved at once as a new draft
   if (d) showSaveState("saved", { ...d, token: null });
   const age = d ? Math.floor((Date.now() - Date.parse(d.createdAt)) / 86_400_000) : 0;
   if (age >= STALE_DAYS) note("msg2", `This draft was started ${age} days ago. Check the contact and shipment details.`);
@@ -178,20 +176,6 @@ async function startForm(d: DraftDetail | null, prefill?: DraftData): Promise<vo
 async function openDraftById(id: string): Promise<void> {
   try {
     await startForm(await call<DraftDetail>("readDraft", { ...auth(), draftId: id }));
-  } catch (e) {
-    showCallError(e, "msg0");
-  }
-}
-
-async function copyDraft(id: string): Promise<void> {
-  clearPending(); // unsaved data of another draft must not fill the copy
-  try {
-    const d = await call<DraftDetail>("readDraft", { ...auth(), draftId: id });
-    const data = JSON.parse(d.data) as DraftData;
-    const kept = Object.fromEntries(COPY_FIELDS.filter((f) => data[f] !== undefined).map((f) => [f, data[f]]));
-    await startForm(null, kept as DraftData);
-    toast("Details copied");
-    note("msg2", "Contact and shipment details are copied. Photos, files, the carrier number and the seal are not copied. Add them for this claim.");
   } catch (e) {
     showCallError(e, "msg0");
   }

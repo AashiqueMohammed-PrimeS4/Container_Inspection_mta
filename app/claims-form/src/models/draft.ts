@@ -34,23 +34,3 @@ export const MAX_OPEN_DRAFTS = 10;
 export const KEEP_DAYS = 30;
 /** From this age the form asks to check the contact and shipment details. */
 export const STALE_DAYS = 30;
-/** Copy keeps sections 1 and 2 without the carrier number (container) and the seal. */
-export const COPY_FIELDS: (keyof DraftData)[] = [
-  "companyName",
-  "customerAccountNumber",
-  "contactName",
-  "phone",
-  "preferredContactMethod",
-  "ccEmails",
-  "salesOrder",
-  "lineItem",
-  "delivery",
-  "lotBatchNumber",
-  "customerPoNumber",
-  "shipment",
-  "carrier_code",
-  "billOfLading",
-  "deliveryLocation",
-  "shipDate",
-  "dateReceived",
-];
