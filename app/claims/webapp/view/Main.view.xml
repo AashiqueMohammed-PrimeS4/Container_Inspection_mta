@@ -29,7 +29,9 @@
                         <OverflowToolbar>
                             <Title id="count" text="{ path: 'view>/total', formatter: '.countText' }" level="H3"/>
                             <ToolbarSpacer/>
-                            <SearchField id="search" width="18rem" placeholder="{i18n>searchPlaceholder}" search=".onSearch"/>
+                            <SearchField id="search" width="18rem" placeholder="{i18n>searchPlaceholder}" search=".onSearch">
+                                <layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="8rem"/></layoutData>
+                            </SearchField>
                             <Select id="statusFilter" selectedKey="open" change=".onFilter">
                                 <core:Item key="open" text="{i18n>filterOpen}"/>
                                 <core:Item key="01" text="{i18n>status.01}"/>
@@ -42,19 +44,19 @@
                         </OverflowToolbar>
                     </headerToolbar>
                     <columns>
-                        <Column width="9rem"><Text text="{i18n>colCaseId}"/></Column>
+                        <Column width="7.5rem"><Text text="{i18n>colCaseId}"/></Column>
                         <Column><Text text="{i18n>colCustomer}"/></Column>
-                        <Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colSoItem}"/></Column>
+                        <Column width="11rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colSoItem}"/></Column>
                         <Column width="10rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colCarrierNo}"/></Column>
                         <Column width="11rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colReason}"/></Column>
-                        <Column width="8rem"><Text text="{i18n>colStatus}"/></Column>
+                        <Column width="7rem"><Text text="{i18n>colStatus}"/></Column>
                         <Column width="15rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colActions}"/></Column>
                     </columns>
                     <items>
                         <ColumnListItem>
                             <ObjectIdentifier title="{caseId}"/>
                             <ObjectIdentifier title="{companyName}" text="{contactName}"/>
-                            <Text text="{ parts: [ {path: 'salesOrder'}, {path: 'lineItem'}, {path: 'delivery'} ], formatter: '.formatter.soItem' }"/>
+                            <Text text="{ parts: [ {path: 'salesOrder'}, {path: 'lineItem'}, {path: 'delivery'} ], formatter: '.formatter.soItem' }" wrapping="false"/>
                             <Text text="{carrierNumber}"/>
                             <Text text="{ parts: [ {path: 'reason'}, {path: 'reasonOther'}, {path: 'vh>/ClaimReasons'} ], formatter: '.formatter.reason' }"/>
                             <ObjectStatus

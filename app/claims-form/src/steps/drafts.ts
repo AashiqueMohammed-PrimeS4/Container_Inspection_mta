@@ -81,7 +81,7 @@ function cell(text: string, className = "", label = ""): HTMLElement {
 function header(expired: boolean): HTMLElement {
   const row = document.createElement("div");
   row.className = "draft-row head";
-  row.append(cell("Draft"), cell(expired ? "Expired" : "Last saved"), cell("Files"), cell("Sections"), cell(expired ? "" : "Expires on"), cell(""));
+  row.append(cell("Draft"), cell(expired ? "Expired" : "Last saved"), cell("Files"), cell(expired ? "" : "Expires on"), cell(""));
   return row;
 }
 
@@ -104,7 +104,6 @@ function row(d: DraftSummary, full: boolean): HTMLElement {
     cell(d.title || `Draft started ${when(d.createdAt)}`, "name"),
     open ? cell(when(d.savedAt), "", "Last saved") : cell(day(d.expiresOn), "", "Expired"),
     cell(String(d.fileCount), "", "Files"),
-    cell(`${d.progress} of 4`, "", "Sections"),
     cell(open ? day(d.expiresOn) : "", "", open ? "Expires on" : ""),
     actionsCell,
   );

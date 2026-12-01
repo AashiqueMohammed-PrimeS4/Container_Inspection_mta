@@ -47,7 +47,7 @@ sap.ui.define(["sap/ui/core/format/DateFormat"], (DateFormat) => {
         },
 
         soItem(salesOrder, lineItem, delivery) {
-            if (salesOrder) {return lineItem ? `${salesOrder}/${lineItem}` : salesOrder;}
+            if (salesOrder) {return lineItem ? `${salesOrder} / ${lineItem}` : salesOrder;}
             if (delivery) {return text(this, "deliveryPrefix", [delivery]) ?? `Dlv ${delivery}`;}
             return "-";
         },

@@ -254,9 +254,15 @@ async function removeDraft(id: string, fromForm: boolean): Promise<void> {
   } catch (e) {
     return showCallError(e, fromForm ? "msg2" : "msg0");
   }
-  closeDraft();
   clearPending();
-  location.reload(); // back to the list with a clean form
+  if (!fromForm) {
+    // From the list: draw the list again, no page reload. With no draft left, the empty form opens.
+    await showDrafts();
+    toast("Draft deleted");
+    return;
+  }
+  closeDraft();
+  location.reload(); // from the form: back to the list with a clean form
 }
 
 function signOut(): void {

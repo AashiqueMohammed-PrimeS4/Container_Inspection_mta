@@ -20,7 +20,7 @@ sap.ui.define([
     });
 
     QUnit.test("sales order, item or delivery", function (assert) {
-        assert.strictEqual(formatter.soItem("123", "10", "8000"), "123/10");
+        assert.strictEqual(formatter.soItem("123", "10", "8000"), "123 / 10");
         assert.strictEqual(formatter.soItem("123", null, null), "123");
         assert.strictEqual(formatter.soItem(null, null, "80001876"), "Dlv 80001876");
         assert.strictEqual(formatter.soItem(null, null, null), "-");

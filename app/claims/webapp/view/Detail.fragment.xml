@@ -5,6 +5,8 @@
     <Dialog id="detail"
         title="{ path: 'caseId', formatter: '.caseTitle' }"
         contentWidth="56rem"
+        stretch="{device>/system/phone}"
+        initialFocus="closeDetail"
         resizable="true"
         draggable="true"
         afterClose=".onDetailAfterClose">
@@ -150,7 +152,7 @@
         </content>
         <buttons>
             <Button id="respond" text="{i18n>markResponded}" type="Emphasized" visible="{= %{status} === '02' }" press=".onRespond"/>
-            <Button text="{i18n>closeDialog}" press=".onDetailClose"/>
+            <Button id="closeDetail" text="{i18n>closeDialog}" press=".onDetailClose"/>
         </buttons>
     </Dialog>
 </core:FragmentDefinition>
