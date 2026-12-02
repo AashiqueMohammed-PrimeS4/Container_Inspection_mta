@@ -149,12 +149,16 @@
         padding: 14px 16px;
         margin-bottom: 16px;
         display: grid;
-        grid-template-columns: 2fr 1fr 2fr auto;
+        grid-template-columns: 2fr 1fr auto;
         gap: 12px;
         align-items: start;
       }
       .lookup .field {
         margin-bottom: 0;
+      }
+      /* Sections 2 to 6 before a successful Look up (src/steps/lookup.ts). inert blocks input. */
+      section.locked {
+        opacity: 0.45;
       }
       .tiles {
         display: grid;
@@ -738,7 +742,7 @@
         <div class="field rename-field">
           <ui5-label for="renameInput">Draft name</ui5-label>
           <ui5-input id="renameInput" maxlength="60" placeholder="For example: Shortage at Al Ain store"></ui5-input>
-          <span class="hint">Clear the name to use the delivery and container number.</span>
+          <span class="hint">Clear the name to use the document and container number.</span>
         </div>
         <div slot="footer" class="preview-actions">
           <span class="spacer"></span>
@@ -751,6 +755,7 @@
         <aside>
           <h4>SECTIONS</h4>
           <ol>
+            <li><a href="#s0">Find your shipment</a> <span class="badge" data-section="s0" hidden></span></li>
             <li><a href="#s1">Contact details</a> <span class="badge" data-section="s1" hidden></span></li>
             <li><a href="#s2">Order and shipment</a> <span class="badge" data-section="s2" hidden></span></li>
             <li><a href="#s3">Claim details</a> <span class="badge" data-section="s3" hidden></span></li>
@@ -784,8 +789,47 @@
             design="Negative"
             hidden
           ></ui5-message-strip>
+          <section id="s0">
+            <h2>1. Find your shipment</h2>
+            <p class="lead">
+              Enter the SO, delivery or shipment number and the sequence
+              number. We fill in the carrier and product details from SAP.
+              The other sections open when we find your shipment.
+            </p>
+            <div class="lookup">
+              <div class="field">
+                <ui5-label for="salesOrder" required
+                  >SO / delivery / shipment number</ui5-label
+                >
+                <ui5-input
+                  id="salesOrder"
+                  maxlength="10"
+                  placeholder="e.g. 5573"
+                ></ui5-input>
+              </div>
+              <div class="field">
+                <ui5-label for="lineItem" required>Sequence number</ui5-label>
+                <ui5-input
+                  id="lineItem"
+                  maxlength="6"
+                  placeholder="e.g. 10"
+                ></ui5-input>
+              </div>
+              <div class="field">
+                <ui5-label>&nbsp;</ui5-label>
+                <ui5-button id="btnLookup" design="Emphasized"
+                  >Look up</ui5-button
+                >
+              </div>
+            </div>
+            <ui5-message-strip
+              id="lookupMsg"
+              hide-close-button
+              hidden
+            ></ui5-message-strip>
+          </section>
           <section id="s1">
-            <h2>1. Contact details</h2>
+            <h2>2. Contact details</h2>
             <p class="lead">Who should we contact about this claim?</p>
             <div class="row">
               <div class="field">
@@ -835,49 +879,32 @@
             </div>
           </section>
           <section id="s2">
-            <h2>2. Order and shipment</h2>
+            <h2>3. Order and shipment</h2>
             <p class="lead">
-              Enter a sales order or delivery number and we'll fill in the
-              shipment details we have on file.
+              Carrier number and carrier line come from your Look up. Fill in
+              the other shipment details.
             </p>
-            <div class="lookup">
+            <div class="row">
               <div class="field">
-                <ui5-label for="salesOrder" required
-                  >Sales order number</ui5-label
+                <ui5-label for="carrierNumber" required
+                  >Carrier number</ui5-label
                 >
-                <ui5-input
-                  id="salesOrder"
-                  maxlength="10"
-                  placeholder="e.g. 700"
-                ></ui5-input>
+                <ui5-input id="carrierNumber" maxlength="35"></ui5-input>
               </div>
               <div class="field">
-                <ui5-label for="lineItem">Line item</ui5-label>
-                <ui5-input
-                  id="lineItem"
-                  maxlength="6"
-                  placeholder="e.g. 10"
-                ></ui5-input>
-              </div>
-              <div class="field">
-                <ui5-label for="delivery">or Delivery number</ui5-label>
-                <ui5-input id="delivery" maxlength="10"></ui5-input>
-              </div>
-              <div class="field">
-                <ui5-label>&nbsp;</ui5-label>
-                <ui5-button id="btnLookup" design="Emphasized"
-                  >Look up</ui5-button
+                <ui5-label for="carrier_code" required
+                  >Carrier line / shipping company</ui5-label
+                >
+                <ui5-select id="carrier_code"
+                  ><ui5-option value="">From Look up</ui5-option></ui5-select
                 >
               </div>
-            </div>
-            <ui5-message-strip
-              id="lookupMsg"
-              hide-close-button
-              hidden
-            ></ui5-message-strip>
-            <div class="field" id="lookupPickField" hidden>
-              <ui5-label for="lookupPick">Delivery</ui5-label>
-              <ui5-select id="lookupPick"></ui5-select>
+              <div class="field">
+                <ui5-label for="sealNumber" required
+                  >Seal number</ui5-label
+                >
+                <ui5-input id="sealNumber" maxlength="20"></ui5-input>
+              </div>
             </div>
             <div class="row">
               <div class="field">
@@ -889,39 +916,13 @@
                 <ui5-input id="customerPoNumber" maxlength="35"></ui5-input>
               </div>
               <div class="field">
-                <ui5-label for="carrierNumber" required
-                  >Carrier number</ui5-label
-                >
-                <ui5-input id="carrierNumber" maxlength="35"></ui5-input>
-              </div>
-            </div>
-            <div class="row">
-              <div class="field">
-                <ui5-label for="sealNumber" required
-                  >Seal number</ui5-label
-                >
-                <ui5-input id="sealNumber" maxlength="20"></ui5-input>
-              </div>
-              <div class="field">
-                <ui5-label for="shipment">Shipment number</ui5-label>
-                <ui5-input id="shipment" maxlength="35"></ui5-input>
-              </div>
-              <div class="field">
-                <ui5-label for="carrier_code" required
-                  >Carrier / shipping company</ui5-label
-                >
-                <ui5-select id="carrier_code"
-                  ><ui5-option value="">Select carrier</ui5-option></ui5-select
-                >
-              </div>
-            </div>
-            <div class="row">
-              <div class="field">
                 <ui5-label for="billOfLading"
                   >Bill of lading / tracking number</ui5-label
                 >
                 <ui5-input id="billOfLading" maxlength="35"></ui5-input>
               </div>
+            </div>
+            <div class="row">
               <div class="field">
                 <ui5-label for="deliveryLocation" required
                   >Delivery location / plant</ui5-label
@@ -937,20 +938,20 @@
                   format-pattern="yyyy-MM-dd"
                 ></ui5-date-picker>
               </div>
-            </div>
-            <div class="field">
-              <ui5-label for="dateReceived" required
-                >Date received / unloaded</ui5-label
-              >
-              <ui5-date-picker
-                id="dateReceived"
-                format-pattern="yyyy-MM-dd"
-              ></ui5-date-picker>
+              <div class="field">
+                <ui5-label for="dateReceived" required
+                  >Date received / unloaded</ui5-label
+                >
+                <ui5-date-picker
+                  id="dateReceived"
+                  format-pattern="yyyy-MM-dd"
+                ></ui5-date-picker>
+              </div>
             </div>
           </section>
 
           <section id="s3">
-            <h2>3. Claim details</h2>
+            <h2>4. Claim details</h2>
             <p class="lead">What happened, and when did you find it?</p>
             <div class="row row-2">
               <div class="field">
@@ -1032,9 +1033,10 @@
           </section>
 
           <section id="s4">
-            <h2>4. Quantity and value</h2>
+            <h2>5. Quantity and value</h2>
             <p class="lead">
-              How much product is affected, and what would you like us to do?
+              Product and quantity ordered come from your Look up. How much
+              product is affected, and what would you like us to do?
             </p>
             <div class="row">
               <div class="field">
@@ -1099,7 +1101,7 @@
           </section>
 
           <section id="s5">
-            <h2>5. Photos and documents</h2>
+            <h2>6. Photos and documents</h2>
             <p class="lead">
               Clear photos speed up your claim. Add at least one; the more of
               these you can cover, the better.
@@ -1229,7 +1231,7 @@
           </section>
 
           <section id="s6">
-            <h2>6. Review and submit</h2>
+            <h2>7. Review and submit</h2>
             <div class="field">
               <ui5-checkbox
                 id="accuracyDeclared"

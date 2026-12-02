@@ -25,7 +25,7 @@ import { filesWaiting, loadStored, pending, shownFiles, syncAll, syncSlot } from
 import { initDrafts, renderDrafts } from "./steps/drafts";
 import { initGate } from "./steps/gate";
 import { checkRequired, initForm, readClaim, readDraftData, writeClaim } from "./steps/form";
-import { initLookup, updateLookupButton } from "./steps/lookup";
+import { initLookup, lookedUp, startLookup } from "./steps/lookup";
 import { initPhotos, readFiles, readUploads, renderSlot } from "./steps/photos";
 import { initPreview, openPreview } from "./steps/preview";
 import { initReceipt, showReceipt, uploadAll, type UploadContext } from "./steps/receipt";
@@ -61,7 +61,7 @@ initSummary(
 );
 clearOnEdit($("step-claim"));
 
-// No title field in the form: capm makes the title from the delivery or sales order and the container.
+// No title field in the form: capm makes the title from the document and the container.
 // A name given with Rename on the list is kept: each save sends it again, else capm would replace it.
 let ownTitle = "";
 initDraft({ read: readDraftData, title: () => ownTitle, onState: showSaveState });
@@ -164,13 +164,14 @@ async function startForm(d: DraftDetail | null): Promise<void> {
     showCallError(e, "msg2");
   } finally {
     loading = false;
-    updateLookupButton(); // values from the draft are set without input events
   }
   if (draftsOn()) openDraft(d); // drafts off: no autosave, flush() has nothing to do
   if (d) showSaveState("saved", { ...d, token: null });
   const age = d ? Math.floor((Date.now() - Date.parse(d.createdAt)) / 86_400_000) : 0;
   if (age >= STALE_DAYS) note("msg2", `This draft was started ${age} days ago. Check the contact and shipment details.`);
-  $("companyName").focus();
+  // A draft with both numbers looks up again; the other sections open when S/4 finds the shipment.
+  await startLookup();
+  $(lookedUp() ? "companyName" : "salesOrder").focus();
 }
 
 async function openDraftById(id: string): Promise<void> {
@@ -337,6 +338,8 @@ function checkedClaim(): ClaimInput | null {
   if (!s) return null; // the form is only reachable through the gate
   const claim = readClaim(readFiles(), formOpenedAt, s.token);
   const missing = checkRequired(claim);
+  // The other sections are locked until then, so this is the first thing to fix.
+  if (!lookedUp()) missing.unshift({ message: "Select Look up to find your shipment first", target: "claim/salesOrder" });
   if (!missing.length) return claim;
   showFieldErrors(missing);
   focusFirstError();

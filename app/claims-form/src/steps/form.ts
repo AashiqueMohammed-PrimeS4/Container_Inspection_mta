@@ -55,12 +55,10 @@ export function readClaim(files: FileInput[], formOpenedAt: string, formToken: s
     ccEmails: v("ccEmails"),
     salesOrder: v("salesOrder"),
     lineItem: v("lineItem"),
-    delivery: v("delivery"),
     lotBatchNumber: v("lotBatchNumber"),
     customerPoNumber: v("customerPoNumber"),
     carrierNumber: v("carrierNumber"),
     sealNumber: v("sealNumber"),
-    shipment: v("shipment"),
     carrier_code: v("carrier_code"),
     billOfLading: v("billOfLading"),
     deliveryLocation: v("deliveryLocation"),
@@ -126,7 +124,6 @@ export function checkRequired(c: ClaimInput): ApiErrorDetail[] {
   for (const field of REQUIRED_FIELDS) if (!String(c[field] ?? "").trim()) missing(field);
   if (typeof c.damageNotedOnReceipt !== "boolean") missing("damageNotedOnReceipt"); // CL-05
   if (!(Number(c.quantityAffected) > 0)) report("Quantity affected must be greater than 0", "quantityAffected"); // QV-03
-  if (!c.salesOrder && !c.delivery) report("Provide a sales order or delivery number", "salesOrder"); // FR-02
   const slots = c.files.map((f) => f.slot);
   if (c.reason === REASON_OTHER && !c.reasonOther) missing("reasonOther"); // CL-02
   if (c.reason === REASON_TEMPERATURE && !slots.includes("EV_09")) report("Temperature logger data is required", "files"); // EV-09

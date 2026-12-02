@@ -6,21 +6,17 @@ import * as files from "../state/files";
 type Dialog = HTMLElement & { open: boolean };
 type Control = HTMLElement & { value?: string; selectedOption?: HTMLElement | null; checked?: boolean; text?: string };
 
-const DATA_SECTIONS = ["s1", "s2", "s3", "s4"];
+const DATA_SECTIONS = ["s0", "s1", "s2", "s3", "s4"];
 const CONTROLS = "ui5-input, ui5-textarea, ui5-date-picker, ui5-select, ui5-step-input";
 
 let onSubmit: () => void = () => {};
 
-/** Label and shown value of every filled field of one section. Hidden fields and the Look up row are left out. */
+/** Label and shown value of every filled field of one section. Hidden fields and the Look up button are left out. */
 function fieldsOf(section: HTMLElement): [string, string][] {
   const rows: [string, string][] = [];
   for (const field of section.querySelectorAll<HTMLElement>(".field")) {
-    if (field.closest("[hidden]") || field.id === "lookupPickField") continue;
-    // "or Delivery number" reads as "Delivery number" out of the Look up row
-    const label = (field.querySelector("ui5-label")?.textContent ?? "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .replace(/^or (\w)/, (_, c: string) => c.toUpperCase());
+    if (field.closest("[hidden]")) continue;
+    const label = (field.querySelector("ui5-label")?.textContent ?? "").replace(/\s+/g, " ").trim();
     const radios = [...field.querySelectorAll<Control>("ui5-radio-button")];
     const control = field.querySelector<Control>(CONTROLS);
     let value = "";

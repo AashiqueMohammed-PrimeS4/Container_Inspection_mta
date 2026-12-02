@@ -27,15 +27,15 @@ export const LABELS: Record<string, string> = {
   phone: "Phone",
   preferredContactMethod: "Preferred contact method",
   ccEmails: "CC emails",
-  salesOrder: "Sales order number",
-  lineItem: "Line item",
+  salesOrder: "SO / delivery / shipment number",
+  lineItem: "Sequence number",
   delivery: "Delivery number",
   lotBatchNumber: "Batch number",
   customerPoNumber: "Customer PO number",
   carrierNumber: "Carrier number",
   sealNumber: "Seal number",
   shipment: "Shipment number",
-  carrier_code: "Carrier / shipping company",
+  carrier_code: "Carrier line / shipping company",
   billOfLading: "Bill of lading / tracking number",
   deliveryLocation: "Delivery location / plant",
   shipDate: "Ship date",
@@ -66,6 +66,8 @@ export const REQUIRED_FIELDS = [
   "companyName",
   "contactName",
   "phone",
+  "salesOrder",
+  "lineItem",
   "carrierNumber",
   "sealNumber",
   "carrier_code",
@@ -122,21 +124,16 @@ export type FileInput = {
   size: number;
 };
 
-/** LookupRow of the lookup action: one delivery from S/4, with the ClaimInput field names. */
+/** LookupRow of the lookup action: one SmartInspect document + sequence number from S/4, with the ClaimInput field names. */
 export type LookupRow = {
-  salesOrder?: string;
-  lineItem?: string;
-  delivery?: string;
-  lotBatchNumber?: string;
-  customerPoNumber?: string;
+  salesOrder?: string; // the document (SO, delivery or shipment)
+  lineItem?: string; // the sequence number
   carrierNumber?: string;
-  sealNumber?: string;
-  shipment?: string;
-  carrier?: string; // carrier name from S/4, matched to a carrier_code option
-  billOfLading?: string;
-  deliveryLocation?: string;
-  shipDate?: string; // YYYY-MM-DD
-  dateReceived?: string; // YYYY-MM-DD
+  carrier?: string; // carrier line text from S/4, for the message
+  carrier_code?: string; // capm matched the text to a code of the Carriers list
+  materialNumber?: string;
+  quantityOrdered?: number | string | null; // Decimal(13,0): JSON number or string
+  unitOfMeasure_code?: string; // a proposal, the customer can change it
 };
 
 export type ClaimInput = {
