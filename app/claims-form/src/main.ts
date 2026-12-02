@@ -149,7 +149,7 @@ async function startForm(d: DraftDetail | null): Promise<void> {
   show("step-email", false);
   show("step-drafts", false);
   show("step-claim", true);
-  for (const id of ["draftBar", "btnDraft", "btnDeleteDraft"]) show(id, draftsOn());
+  for (const id of ["draftBar", "btnDraft", "btnDeleteDraft", "btnMyDraftsBottom"]) show(id, draftsOn());
   $("draftExpiry").textContent = "";
   lastSavedAt = "";
   ownTitle = d?.ownTitle ?? "";
@@ -287,7 +287,8 @@ $("btnDraft").addEventListener("click", async () => {
   if (wasSaved) setStatus(lastSavedAt ? `All changes saved ${clock(lastSavedAt)}` : "All changes saved");
   toast(lastSavedAt ? `Draft saved at ${clock(lastSavedAt)}` : "Draft saved");
 });
-$("btnMyDrafts").addEventListener("click", () => void leave(() => location.reload()));
+// Top and bottom of the form: the bottom one saves a scroll up after a long form.
+for (const id of ["btnMyDrafts", "btnMyDraftsBottom"]) $(id).addEventListener("click", () => void leave(() => location.reload()));
 // Sign out in the header: from the form, save first.
 $("btnSignOut").addEventListener("click", () => ($("step-claim").hidden ? signOut() : void leave(signOut)));
 $("btnDeleteDraft").addEventListener("click", () => {

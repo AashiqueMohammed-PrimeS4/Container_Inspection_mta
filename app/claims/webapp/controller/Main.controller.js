@@ -13,16 +13,30 @@ sap.ui.define([
     const isPhoto = (f) => /^EV_0[1-6]$/.test(f.slot) && /^image\//.test(f.mimeType || "");
     /** S/4 value helps whose texts the tile shows. */
     const VALUE_HELPS = ["ClaimReasons", "IssueTimings", "Resolutions", "ProductLocations", "Plants", "Carriers"];
+    /** A decision typed in the detail dialog when the session ended: kept for one reload. */
+    const RESPOND_DRAFT = "claims.respondDraft";
+    const storage = {
+        get() { try { return JSON.parse(sessionStorage.getItem(RESPOND_DRAFT) || "null"); } catch (e) { return null; } },
+        set(value) { try { sessionStorage.setItem(RESPOND_DRAFT, JSON.stringify(value)); } catch (e) { /* private mode: nothing kept */ } },
+        clear() { try { sessionStorage.removeItem(RESPOND_DRAFT); } catch (e) { /* nothing kept */ } }
+    };
 
     return Controller.extend("claims.controller.Main", {
         formatter,
 
         onInit() {
             const view = this.getView();
-            view.setModel(new JSONModel({ total: 0 }), "view");
+            view.setModel(new JSONModel({ total: 0, today: new Date(), hasDates: false }), "view");
             view.setModel(new JSONModel({ groups: [], photos: [], count: 0, index: 0, zoom: false, loading: false }), "files");
             view.setModel(new JSONModel({ decision: "", amount: "", reason: "" }), "respond");
             view.setModel(new JSONModel({}), "vh");
+            // Every OData read, also the list and the detail: an ended session gets one sign-in dialog, not an error strip.
+            this.getOwnerComponent().getModel().attachDataReceived((event) => {
+                const err = event.getParameter("error");
+                if (err && this.isSessionEnd(err)) {this.sessionEnded();}
+            });
+            const kept = storage.get();
+            if (kept) {this.showMessage(this.text("respondKept", [kept.caseId]), "Information");}
             this.loadValueHelps();
         },
 
@@ -64,12 +78,43 @@ sap.ui.define([
         },
 
         showError(err) {
+            if (this.isSessionEnd(err)) {
+                this.sessionEnded();
+                return;
+            }
             this.showMessage(err?.message || String(err), "Error");
         },
 
-        // Status and search replace the application filters.
+        // The app router answers 401 when the login session ended, or the sign-in page (HTML) instead of JSON.
+        isSessionEnd(err) {
+            const message = String(err?.message || "");
+            return err?.status === 401 || /\b401\b/.test(message) || /Expected 'OData-Version' header|<html|Unexpected token '?<|is not valid JSON/i.test(message);
+        },
+
+        // One dialog, the open dialogs closed, a typed decision kept. Sign in reloads the page: the app router signs in again.
+        sessionEnded() {
+            if (this.sessionEndShown) {return;}
+            this.sessionEndShown = true;
+            const respond = this.getView().getModel("respond").getData();
+            const caseId = this.detail?.isOpen() && this.detail.getBindingContext()?.getProperty("caseId");
+            if (caseId && (respond.decision || respond.reason.trim() || String(respond.amount).trim())) {storage.set({ caseId, ...respond });}
+            this.viewer?.close();
+            this.detail?.close();
+            this.byId("msg").setVisible(false);
+            MessageBox.warning(this.text("sessionEnded"), {
+                title: this.text("sessionEndedTitle"),
+                actions: [this.text("signIn")],
+                emphasizedAction: this.text("signIn"),
+                onClose: () => window.location.reload()
+            });
+        },
+
+        // Status, submitted date and search replace the application filters.
         applyFilters() {
             const filters = [];
+            const dates = this.submittedRange();
+            if (dates) {filters.push(new Filter("submittedAt", FilterOperator.BT, dates.from, dates.to));}
+            this.getView().getModel("view").setProperty("/hasDates", Boolean(dates));
             const status = this.byId("statusFilter").getSelectedKey();
             if (status === "open") {filters.push(new Filter("status", FilterOperator.NE, "04"));}
             else if (status !== "all") {filters.push(new Filter("status", FilterOperator.EQ, status));}
@@ -85,6 +130,33 @@ sap.ui.define([
 
         onFilter() {
             this.applyFilters();
+        },
+
+        // A typed date that does not parse: keep the old filter and mark the field.
+        onDateChange(event) {
+            const valid = event.getParameter("valid") !== false;
+            event.getSource().setValueState(valid ? "None" : "Error");
+            event.getSource().setValueStateText(valid ? "" : this.text("dateInvalid"));
+            if (valid) {this.applyFilters();}
+        },
+
+        // The x next to the picker: all dates again, in one click.
+        onDateClear() {
+            const picker = this.byId("dateFilter");
+            picker.setValue("").setValueState("None");
+            this.applyFilters();
+            picker.focus();
+        },
+
+        // The picked days as UTC timestamps: S/4 keeps the submitted day at UTC midnight.
+        // One picked day (no end date) filters that day only. No dates: null.
+        submittedRange() {
+            const picker = this.byId("dateFilter");
+            const start = picker.getDateValue();
+            if (!start) {return null;}
+            const end = picker.getSecondDateValue() || start;
+            const utc = (d, h, m, s) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h, m, s)).toISOString();
+            return { from: utc(start, 0, 0, 0), to: utc(end, 23, 59, 59) };
         },
 
         onSearch() {
@@ -144,7 +216,14 @@ sap.ui.define([
             const context = event.getSource().getBindingContext();
             this.detail ??= await this.loadFragment({ name: "claims.view.Detail" });
             this.getView().getModel("files").setData({ groups: [], photos: [], count: 0, index: 0, zoom: false, loading: false });
-            this.getView().getModel("respond").setData({ decision: "", amount: "", reason: "" });
+            // A decision kept when the session ended comes back for its own claim, once.
+            const kept = storage.get();
+            const own = kept?.caseId === context.getProperty("caseId");
+            this.getView().getModel("respond").setData(own ? { decision: kept.decision, amount: kept.amount, reason: kept.reason } : { decision: "", amount: "", reason: "" });
+            if (own) {
+                storage.clear();
+                this.byId("msg").setVisible(false);
+            }
             this.setValueStates();
             this.detail.bindElement(context.getPath());
             this.detail.open();

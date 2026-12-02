@@ -32,6 +32,16 @@
                             <SearchField id="search" width="18rem" placeholder="{i18n>searchPlaceholder}" search=".onSearch">
                                 <layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="8rem"/></layoutData>
                             </SearchField>
+                            <DateRangeSelection id="dateFilter" width="15rem" placeholder="{i18n>datePlaceholder}" tooltip="{i18n>dateTooltip}"
+                                ariaLabelledBy="dateLabel" maxDate="{view>/today}" change=".onDateChange">
+                                <layoutData><OverflowToolbarLayoutData shrinkable="true" minWidth="10rem"/></layoutData>
+                            </DateRangeSelection>
+                            <Button id="dateClear" icon="sap-icon://decline" type="Transparent" tooltip="{i18n>dateClear}"
+                                ariaLabelledBy="dateClearLabel" visible="{view>/hasDates}" press=".onDateClear">
+                                <layoutData><OverflowToolbarLayoutData priority="High"/></layoutData>
+                            </Button>
+                            <core:InvisibleText id="dateClearLabel" text="{i18n>dateClear}"/>
+                            <core:InvisibleText id="dateLabel" text="{i18n>dateTooltip}"/>
                             <Select id="statusFilter" selectedKey="open" change=".onFilter">
                                 <core:Item key="open" text="{i18n>filterOpen}"/>
                                 <core:Item key="01" text="{i18n>status.01}"/>
@@ -45,6 +55,7 @@
                     </headerToolbar>
                     <columns>
                         <Column width="7.5rem"><Text text="{i18n>colCaseId}"/></Column>
+                        <Column width="7rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSubmitted}"/></Column>
                         <Column><Text text="{i18n>colCustomer}"/></Column>
                         <Column width="11rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colSoItem}"/></Column>
                         <Column width="10rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colCarrierNo}"/></Column>
@@ -55,6 +66,7 @@
                     <items>
                         <ColumnListItem>
                             <ObjectIdentifier title="{caseId}"/>
+                            <Text text="{ path: 'submittedAt', targetType: 'any', formatter: '.formatter.day' }" wrapping="false"/>
                             <ObjectIdentifier title="{companyName}" text="{contactName}"/>
                             <Text text="{ parts: [ {path: 'salesOrder'}, {path: 'lineItem'}, {path: 'delivery'} ], formatter: '.formatter.soItem' }" wrapping="false"/>
                             <Text text="{carrierNumber}"/>

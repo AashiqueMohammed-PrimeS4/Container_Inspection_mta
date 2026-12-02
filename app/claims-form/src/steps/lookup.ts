@@ -62,7 +62,7 @@ function fill(row: LookupRow, keepUnit: boolean): void {
   const quantity = $("quantityOrdered").value ? `, quantity ordered ${$("quantityOrdered").value}` : "";
   tell(
     `Found: carrier number ${row.carrierNumber}, ${row.carrier}, product ${row.materialNumber}${quantity}. ` +
-      "These details come from SAP and cannot be changed. Fill in the other sections below.",
+      "These details come from your order and cannot be changed. Fill in the other sections below.",
     "Positive",
   );
 }
