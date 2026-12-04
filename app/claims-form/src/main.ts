@@ -22,6 +22,7 @@ import {
 import { auth, clearPending, draftsOn, keepDone, session, setSession, setToken, takeDone, takePending } from "./state/session";
 import { initSummary, openDone, openSummary } from "./steps/summary";
 import { filesWaiting, loadStored, pending, shownFiles, syncAll, syncSlot } from "./steps/draft-files";
+import { initClient } from "./steps/client";
 import { initDrafts, renderDrafts } from "./steps/drafts";
 import { initGate } from "./steps/gate";
 import { checkRequired, initForm, readClaim, readDraftData, writeClaim } from "./steps/form";
@@ -29,6 +30,8 @@ import { firstOpenField, initLookup, lookupProblem, startLookup } from "./steps/
 import { initPhotos, readFiles, readUploads, renderSlot } from "./steps/photos";
 import { initPreview, openPreview } from "./steps/preview";
 import { initReceipt, showReceipt, uploadAll, type UploadContext } from "./steps/receipt";
+
+void initClient(); // header: client name, logo, support email, privacy notice
 
 // Recorded once when the page loads. The service checks it against the bot filter.
 const formOpenedAt = new Date().toISOString();

@@ -29,11 +29,11 @@
         padding: 12px 24px;
       }
       .topbar .logo {
-        background: #e8eef5;
-        color: var(--brand);
-        font-weight: 700;
-        font-size: 11px;
-        padding: 10px 6px;
+        height: 36px;
+        max-width: 160px;
+        object-fit: contain;
+        background: #fff;
+        padding: 2px 4px;
         border-radius: 4px;
       }
       .topbar .client {
@@ -627,10 +627,10 @@
     </style>
   </head>
   <body>
-    <div class="topbar">
-      <span class="logo">LOGO</span>
-      <span class="client">Client</span>
-      <a href="mailto:claims@primes4.com">Need help? Contact claims support</a>
+    <div class="topbar" id="topbar" hidden>
+      <img class="logo" id="clientLogo" alt="" hidden />
+      <span class="client" id="clientName"></span>
+      <a id="supportLink" hidden>Need help? Contact claims support</a>
       <div class="who" id="who" hidden>
         <span id="whoEmail" title="Signed in"></span>
         <button type="button" id="btnSignOut" class="linkbtn">Sign out</button>
@@ -747,7 +747,7 @@
       <ui5-dialog id="renameDialog" header-text="Rename draft">
         <div class="field rename-field">
           <ui5-label for="renameInput">Draft name</ui5-label>
-          <ui5-input id="renameInput" maxlength="60" placeholder="For example: Shortage at Al Ain store"></ui5-input>
+          <ui5-input id="renameInput" maxlength="60" placeholder="For example: Shortage at the main warehouse"></ui5-input>
           <span class="hint">Clear the name to use the document and container number.</span>
         </div>
         <div slot="footer" class="preview-actions">
@@ -1252,7 +1252,7 @@
                 id="privacyConsented"
                 text="I agree to be contacted about this claim and have read the privacy notice. *"
               ></ui5-checkbox>
-              <ui5-link href="#" id="privacyLink">Privacy notice</ui5-link>
+              <ui5-link id="privacyLink" target="_blank" hidden>Privacy notice</ui5-link>
             </div>
 
             <!-- honeypot, never shown -->
