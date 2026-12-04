@@ -1,4 +1,4 @@
-sap.ui.define(["sap/ui/core/format/DateFormat"], (DateFormat) => {
+sap.ui.define(["sap/ui/core/format/DateFormat", "sap/ui/core/format/NumberFormat"], (DateFormat, NumberFormat) => {
     "use strict";
 
     const dayFormat = DateFormat.getDateInstance({ style: "medium", UTC: true });
@@ -6,6 +6,14 @@ sap.ui.define(["sap/ui/core/format/DateFormat"], (DateFormat) => {
     const STATES = { "01": "Information", "02": "Warning", "03": "Success", "04": "None" }; // S/4 status codes
     const isEmpty = (v) => v === null || v === undefined || v === "";
     const REASON_OTHER = "11"; // VH_ClaimReasonSet code of "Other"
+    const moneyFormat = NumberFormat.getCurrencyInstance({ showMeasure: false }); // decimals of the currency: AED 2, KWD 3, JPY 0
+    const plainMoney = NumberFormat.getFloatInstance({ minFractionDigits: 2, maxFractionDigits: 2 });
+
+    // S/4 sends 0.00 and no currency for an empty value, so 0 shows a dash too.
+    function money(v, currency) {
+        if (isEmpty(v) || !Number(v)) {return "-";}
+        return currency ? `${moneyFormat.format(Number(v), currency)} ${currency}` : plainMoney.format(Number(v));
+    }
 
     // Referenced as .formatter.x in the views.
     function text(controller, key, args) {
@@ -38,13 +46,9 @@ sap.ui.define(["sap/ui/core/format/DateFormat"], (DateFormat) => {
             return isEmpty(v) ? "-" : `${Math.trunc(Number(v))} ${unit || ""}`.trim();
         },
 
-        value(v, currency) {
-            return isEmpty(v) ? "-" : `${Number(v).toFixed(3)} ${currency || ""}`.trim();
-        },
+        value: money,
 
-        amount(v, currency) {
-            return isEmpty(v) ? "-" : `${Number(v).toFixed(2)} ${currency || ""}`.trim();
-        },
+        amount: money,
 
         soItem(salesOrder, lineItem, delivery) {
             if (salesOrder) {return lineItem ? `${salesOrder} / ${lineItem}` : salesOrder;}

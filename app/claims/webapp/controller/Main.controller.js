@@ -286,7 +286,7 @@ sap.ui.define([
                 return;
             }
             const hasAmount = String(amount).trim() !== "";
-            const amountText = hasAmount ? `${Number(amount).toFixed(2)} ${context.getProperty("currency") || "USD"}` : "-";
+            const amountText = hasAmount ? formatter.amount(amount, context.getProperty("currency") || "USD") : "-";
             const message = this.text("confirmRespond", [context.getProperty("caseId"), this.text(`code.${decision}`), amountText]);
             if (!(await this.confirm(message, this.text("markResponded")))) {return;}
             const action = this.getView().getModel().bindContext("ClaimsService.respond(...)", context);

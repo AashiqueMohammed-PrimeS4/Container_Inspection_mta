@@ -15,8 +15,21 @@ sap.ui.define([
 
     QUnit.test("numbers keep their scale and unit", function (assert) {
         assert.strictEqual(formatter.quantity("12", "KG"), "12 KG");
-        assert.strictEqual(formatter.value("1234.5", "USD"), "1234.500 USD");
         assert.strictEqual(formatter.amount("80", "USD"), "80.00 USD");
+    });
+
+    QUnit.test("money uses the decimals of the currency", function (assert) {
+        assert.strictEqual(formatter.value("1800.00", "AED"), "1,800.00 AED");
+        assert.strictEqual(formatter.value("1234.5", "USD"), "1,234.50 USD");
+        assert.strictEqual(formatter.value("1.5", "KWD"), "1.500 KWD");
+        assert.strictEqual(formatter.value("1200", "JPY"), "1,200 JPY");
+        assert.strictEqual(formatter.value("75.5", ""), "75.50");
+    });
+
+    QUnit.test("S/4 sends 0.00 for an empty value: a dash", function (assert) {
+        assert.strictEqual(formatter.value("0.00", ""), "-");
+        assert.strictEqual(formatter.value("0.00", "AED"), "-");
+        assert.strictEqual(formatter.amount("0.00", null), "-");
     });
 
     QUnit.test("sales order, item or delivery", function (assert) {

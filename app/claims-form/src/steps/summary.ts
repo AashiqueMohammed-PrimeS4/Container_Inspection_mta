@@ -11,6 +11,12 @@ const CONTROLS = "ui5-input, ui5-textarea, ui5-date-picker, ui5-select, ui5-step
 
 let onSubmit: () => void = () => {};
 
+/** The text a control shows: the option text of a select, otherwise its value. */
+function shown(control: Control): string {
+  if (control.localName === "ui5-select") return control.value ? (control.selectedOption?.textContent ?? "").trim() : "";
+  return (control.value ?? "").trim();
+}
+
 /** Label and shown value of every filled field of one section. Hidden fields and the Look up button are left out. */
 function fieldsOf(section: HTMLElement): [string, string][] {
   const rows: [string, string][] = [];
@@ -18,11 +24,9 @@ function fieldsOf(section: HTMLElement): [string, string][] {
     if (field.closest("[hidden]")) continue;
     const label = (field.querySelector("ui5-label")?.textContent ?? "").replace(/\s+/g, " ").trim();
     const radios = [...field.querySelectorAll<Control>("ui5-radio-button")];
-    const control = field.querySelector<Control>(CONTROLS);
-    let value = "";
-    if (radios.length) value = radios.find((r) => r.checked)?.text ?? "";
-    else if (control?.localName === "ui5-select") value = control.value ? (control.selectedOption?.textContent ?? "").trim() : "";
-    else value = (control?.value ?? "").trim();
+    const controls = [...field.querySelectorAll<Control>(CONTROLS)];
+    // Estimated claim value has two controls: currency and amount, shown as "AED 450".
+    const value = radios.length ? (radios.find((r) => r.checked)?.text ?? "") : controls.map(shown).filter(Boolean).join(" ");
     if (label && value) rows.push([label, value]);
   }
   return rows;
