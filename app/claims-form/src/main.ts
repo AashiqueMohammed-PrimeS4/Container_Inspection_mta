@@ -25,7 +25,7 @@ import { filesWaiting, loadStored, pending, shownFiles, syncAll, syncSlot } from
 import { initDrafts, renderDrafts } from "./steps/drafts";
 import { initGate } from "./steps/gate";
 import { checkRequired, initForm, readClaim, readDraftData, writeClaim } from "./steps/form";
-import { initLookup, lookedUp, startLookup } from "./steps/lookup";
+import { firstOpenField, initLookup, lookupProblem, startLookup } from "./steps/lookup";
 import { initPhotos, readFiles, readUploads, renderSlot } from "./steps/photos";
 import { initPreview, openPreview } from "./steps/preview";
 import { initReceipt, showReceipt, uploadAll, type UploadContext } from "./steps/receipt";
@@ -171,7 +171,7 @@ async function startForm(d: DraftDetail | null): Promise<void> {
   if (age >= STALE_DAYS) note("msg2", `This draft was started ${age} days ago. Check the contact and shipment details.`);
   // A draft with both numbers looks up again; the other sections open when S/4 finds the shipment.
   await startLookup();
-  $(lookedUp() ? "companyName" : "salesOrder").focus();
+  $(firstOpenField()).focus();
 }
 
 async function openDraftById(id: string): Promise<void> {
@@ -340,7 +340,8 @@ function checkedClaim(): ClaimInput | null {
   const claim = readClaim(readFiles(), formOpenedAt, s.token);
   const missing = checkRequired(claim);
   // The other sections are locked until then, so this is the first thing to fix.
-  if (!lookedUp()) missing.unshift({ message: "Select Look up to find your shipment first", target: "claim/salesOrder" });
+  const lookup = lookupProblem();
+  if (lookup) missing.unshift(lookup);
   if (!missing.length) return claim;
   showFieldErrors(missing);
   focusFirstError();

@@ -124,16 +124,24 @@ export type FileInput = {
   size: number;
 };
 
-/** LookupRow of the lookup action: one SmartInspect document + sequence number from S/4, with the ClaimInput field names. */
-export type LookupRow = {
-  salesOrder?: string; // the document (SO, delivery or shipment)
-  lineItem?: string; // the sequence number
+/** One carrier of a SmartInspect document + sequence number from S/4 (LookupCarrier in capm claims.cds). */
+export type LookupCarrier = {
   carrierNumber?: string;
   carrier?: string; // carrier line text from S/4, for the message
   carrier_code?: string; // capm matched the text to a code of the Carriers list
   materialNumber?: string;
   quantityOrdered?: number | string | null; // Decimal(13,0): JSON number or string
   unitOfMeasure_code?: string; // a proposal, the customer can change it
+};
+
+/**
+ * LookupRow of the lookup action: one SmartInspect document + sequence number from S/4, with the ClaimInput field names.
+ * The carrier fields are the selected carrier. carriers: every carrier of the document (capm since 4 Dec 2026).
+ */
+export type LookupRow = LookupCarrier & {
+  salesOrder?: string; // the document (SO, delivery or shipment)
+  lineItem?: string; // the sequence number
+  carriers?: LookupCarrier[];
 };
 
 export type ClaimInput = {

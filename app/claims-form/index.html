@@ -156,6 +156,12 @@
       .lookup .field {
         margin-bottom: 0;
       }
+      .carrier-pick {
+        max-width: 26rem;
+      }
+      .carrier-pick ui5-select {
+        width: 100%;
+      }
       /* Sections 2 to 6 before a successful Look up (src/steps/lookup.ts). inert blocks input. */
       section.locked {
         opacity: 0.45;
@@ -821,6 +827,11 @@
                   >Look up</ui5-button
                 >
               </div>
+            </div>
+            <!-- Shown when the document has more than one carrier (src/steps/lookup.ts). -->
+            <div class="field carrier-pick" id="carrierPickField" hidden>
+              <ui5-label for="carrierPick" required>Carrier number</ui5-label>
+              <ui5-select id="carrierPick"></ui5-select>
             </div>
             <ui5-message-strip
               id="lookupMsg"
