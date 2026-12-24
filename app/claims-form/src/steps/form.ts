@@ -9,12 +9,11 @@ import type { DraftData } from "../models/draft";
 const REASON_TEMPERATURE = "06"; // needs the temperature logger file
 const REASON_OTHER = "11"; // needs a free text
 
-/** Resolves when the 8 lists are loaded, so a draft can select its values. */
+/** Resolves when the 7 lists are loaded, so a draft can select its values. */
 export function initForm(): Promise<void> {
   // Every list comes from the S/4 value helps, in the order S/4 sends them.
   const lists = Promise.all([
     fillSelect("carrier_code", "/public/Carriers"),
-    fillSelect("deliveryLocation", "/public/Plants"),
     fillSelect("reason", "/public/ClaimReasons"),
     fillSelect("issueFoundWhen", "/public/IssueTimings"),
     fillSelect("unitOfMeasure_code", "/public/UnitsOfMeasure"),
